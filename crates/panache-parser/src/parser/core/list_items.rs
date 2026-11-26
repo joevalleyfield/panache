@@ -964,13 +964,14 @@ impl<'a> Parser<'a> {
     /// post-marker text; by the time `  ---` reaches the dispatcher, the
     /// candidate text line is already inside the buffer rather than the line
     /// stream. This helper bridges that gap: when the innermost container is a
-    /// `ListItem` with a single buffered text segment and the current
+    /// `ListItem` with a buffered text and the current
     /// (list-item-content-stripped) line is a setext underline, emit the
     /// folded heading directly and clear the buffer.
     ///
-    /// Multi-line setext (multiple buffered text segments) is *not* handled
-    /// here because Pandoc-markdown disagrees with CommonMark on whether
-    /// `- Foo\n  Bar\n  ---\n` forms a setext heading.
+    /// A multi-line text is folded only in the CommonMark dialect, and only
+    /// while the buffer is an open paragraph, because Pandoc-markdown
+    /// disagrees with CommonMark on whether `- Foo\n  Bar\n  ---\n` forms a
+    /// setext heading.
     pub(super) fn try_fold_list_item_buffer_into_setext(
         &mut self,
         content: &str,
@@ -983,12 +984,26 @@ impl<'a> Parser<'a> {
         else {
             return None;
         };
-        let text_line = buffer.sole_text_segment()?;
-        if buffer.buffered_line_count() != 1 {
+        let content_col = *content_col;
+        let single_line = buffer
+            .sole_text_segment()
+            .filter(|_| buffer.buffered_line_count() == 1);
+        if single_line.is_none()
+            && (self.config.dialect != crate::options::Dialect::CommonMark
+                || !buffer.has_open_paragraph(content_col))
+        {
             return None;
         }
+        // A blank marker line comes before the paragraph, not inside it. With
+        // one line after it, the dispatcher's lookahead has already decided.
+        let blank_marker_line = (single_line.is_none() && buffer.buffered_line_count() > 2)
+            .then(|| buffer.split_blank_marker_line(&self.containers.gobble_chain()))
+            .flatten();
+        let text_line = match &blank_marker_line {
+            Some(_) => buffer.second_text()?,
+            None => single_line.or_else(|| buffer.first_text())?,
+        };
 
-        let content_col = *content_col;
         let (underline_indent_cols, _) = leading_indent(content);
         if underline_indent_cols < content_col {
             return None;
@@ -996,6 +1011,17 @@ impl<'a> Parser<'a> {
 
         let lines = [text_line, content];
         try_parse_setext_heading(&lines, 0)?;
+        // A definition on the first line isn't a paragraph's text.
+        if single_line.is_none()
+            && self.config.extensions.reference_links
+            && crate::parser::blocks::reference_links::try_parse_reference_definition_with_options(
+                text_line.trim_start(),
+                self.config,
+            )
+            .is_some()
+        {
+            return None;
+        }
 
         let (text_no_newline, _) = strip_newline(text_line);
         if text_no_newline.trim().is_empty() {
@@ -1005,13 +1031,47 @@ impl<'a> Parser<'a> {
             return None;
         }
 
-        let text_owned = text_line.to_string();
-        let markers = buffer.trailing_blockquote_markers();
+        let text_owned = single_line.map(str::to_string);
+        // Under a multi-line paragraph the item's indent is a line prefix, as
+        // on the paragraph's own continuation lines; the formatter relies on it.
+        let item_indent = if single_line.is_none() {
+            content
+                .bytes()
+                .take(content_col)
+                .take_while(|&b| b == b' ')
+                .count()
+        } else {
+            0
+        };
+        let (marker_line, paragraph) = match blank_marker_line {
+            Some((line, rest)) => (Some(line.to_string()), Some(rest)),
+            None => (
+                None,
+                text_owned
+                    .is_none()
+                    .then(|| buffer.to_paragraph_buffer(&self.containers.gobble_chain())),
+            ),
+        };
+        // A multi-line paragraph buffer already holds its markers in place.
+        let markers = if paragraph.is_some() {
+            Vec::new()
+        } else {
+            buffer.trailing_blockquote_markers()
+        };
         if let Some(Container::ListItem { buffer, .. }) = self.containers.stack.last_mut() {
             buffer.clear();
         }
+        if let Some(line) = marker_line {
+            self.builder.start_node(SyntaxKind::PLAIN.into());
+            self.builder.token(SyntaxKind::NEWLINE.into(), &line);
+            self.builder.finish_node();
+        }
         self.builder.start_node(SyntaxKind::HEADING.into());
-        emit_setext_heading_text(&mut self.builder, &text_owned, self.config);
+        if let Some(text) = text_owned {
+            emit_setext_heading_text(&mut self.builder, &text, self.config);
+        } else if let Some(paragraph) = paragraph {
+            paragraph.emit_setext_heading_text(&mut self.builder, self.config);
+        }
         for (leading_spaces, has_trailing_space) in markers {
             blockquotes::emit_one_line_prefix_marker(
                 &mut self.builder,
@@ -1019,7 +1079,11 @@ impl<'a> Parser<'a> {
                 has_trailing_space,
             );
         }
-        emit_setext_underline(&mut self.builder, content);
+        if item_indent > 0 {
+            self.builder
+                .token(SyntaxKind::LINE_PREFIX.into(), &content[..item_indent]);
+        }
+        emit_setext_underline(&mut self.builder, &content[item_indent..]);
         self.builder.finish_node();
         Some(LineDispatch::consumed(1))
     }

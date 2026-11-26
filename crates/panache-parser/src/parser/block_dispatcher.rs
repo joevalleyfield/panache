@@ -190,6 +190,10 @@ pub(crate) struct BlockContext<'a> {
     /// this alongside [`Self::paragraph_open`].
     pub list_item_content_open: bool,
 
+    /// Whether that buffered content is an open paragraph (and not, say, a
+    /// buffered heading).
+    pub list_item_paragraph_open: bool,
+
     /// Backtick runs buffered into the innermost open paragraph (or list item)
     /// that are still waiting for a closer.
     ///
@@ -3168,6 +3172,14 @@ impl BlockParser for SetextHeadingParser {
             && !ctx.has_blank_before
             && !ctx.at_document_start
             && !follows_setext_heading
+        {
+            return None;
+        }
+
+        // A list item's open paragraph is still buffered, so the heading is
+        // folded when its underline arrives. Matching on the last text line
+        // here would emit it ahead of the buffered lines.
+        if ctx.config.dialect == crate::options::Dialect::CommonMark && ctx.list_item_paragraph_open
         {
             return None;
         }

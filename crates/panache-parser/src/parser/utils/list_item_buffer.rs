@@ -220,6 +220,16 @@ impl ListItemBuffer {
     /// before that line's text reaches the block dispatcher, so "the
     /// buffer holds exactly one line so far" cannot be answered by
     /// counting segments.
+    pub(crate) fn second_text(&self) -> Option<&str> {
+        self.segments
+            .iter()
+            .filter_map(|segment| match segment {
+                ListItemContent::Text(text) => Some(text.as_str()),
+                _ => None,
+            })
+            .nth(1)
+    }
+
     pub(crate) fn sole_text_segment(&self) -> Option<&str> {
         let text = self.first_text()?;
         self.segments[1..]
@@ -462,12 +472,33 @@ impl ListItemBuffer {
     /// column: the buffered lines are raw source, so an enclosing footnote
     /// definition's or outer item's share has not been taken off them yet.
     pub(crate) fn to_paragraph_buffer(&self, gobble: &[usize]) -> ParagraphBuffer {
-        self.paragraph_buffer(gobble, false)
+        self.paragraph_buffer(gobble, false, false)
     }
 
-    fn paragraph_buffer(&self, gobble: &[usize], strip_quoted_indent: bool) -> ParagraphBuffer {
+    /// For an item whose marker line is blank, that line and the buffer of
+    /// the paragraph that starts on the next one.
+    pub(crate) fn split_blank_marker_line(
+        &self,
+        gobble: &[usize],
+    ) -> Option<(&str, ParagraphBuffer)> {
+        let Some(ListItemContent::Text(first)) = self.segments.first() else {
+            return None;
+        };
+        if !is_blank_line(first) {
+            return None;
+        }
+        let mut rest = self.clone();
+        rest.segments.remove(0);
+        Some((first, rest.paragraph_buffer(gobble, true, false)))
+    }
+
+    fn paragraph_buffer(
+        &self,
+        gobble: &[usize],
+        mut at_line_start: bool,
+        strip_quoted_indent: bool,
+    ) -> ParagraphBuffer {
         let mut paragraph_buffer = ParagraphBuffer::new();
-        let mut at_line_start = false;
         for segment in &self.segments {
             match segment {
                 ListItemContent::Text(text) => {
@@ -686,7 +717,8 @@ impl ListItemBuffer {
 
         builder.start_node(block_kind.into());
 
-        let paragraph_buffer = self.paragraph_buffer(gobble, config.dialect == Dialect::Pandoc);
+        let paragraph_buffer =
+            self.paragraph_buffer(gobble, false, config.dialect == Dialect::Pandoc);
         if !paragraph_buffer.is_empty() {
             paragraph_buffer.emit_with_inlines(builder, config, suppress_footnote_refs);
         } else if !text.is_empty() {

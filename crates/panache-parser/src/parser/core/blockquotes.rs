@@ -339,6 +339,7 @@ impl<'a> Parser<'a> {
             open_code_span_openers: self.open_code_span_openers(),
             paragraph_open: self.is_paragraph_open(),
             list_item_content_open: self.is_list_item_content_open(),
+            list_item_paragraph_open: self.is_list_item_paragraph_open(),
             next_line: (self.pos + 1 < self.lines.len())
                 .then(|| count_blockquote_markers(self.lines[self.pos + 1]).1),
             open_alpha_hint: lists::open_list_hint_at_indent(

@@ -624,6 +624,7 @@ impl<'a> Parser<'a> {
             open_code_span_openers: Vec::new(),
             paragraph_open: false,
             list_item_content_open: false,
+            list_item_paragraph_open: false,
             next_line: self.lines.get(self.pos + 1).map(|line| prefix.strip(line)),
             open_alpha_hint: lists::OpenListHint::None,
             restricted_ordered_sublist: false,
@@ -837,6 +838,7 @@ impl<'a> Parser<'a> {
                 open_code_span_openers: self.open_code_span_openers(),
                 paragraph_open: self.is_paragraph_open(),
                 list_item_content_open: self.is_list_item_content_open(),
+                list_item_paragraph_open: self.is_list_item_paragraph_open(),
                 next_line: if self.pos + 1 < self.lines.len() {
                     Some(self.lines[self.pos + 1])
                 } else {
@@ -1994,6 +1996,7 @@ impl<'a> Parser<'a> {
                             open_code_span_openers: self.open_code_span_openers(),
                             paragraph_open: self.is_paragraph_open(),
                             list_item_content_open: self.is_list_item_content_open(),
+                            list_item_paragraph_open: self.is_list_item_paragraph_open(),
                             next_line: if self.pos + 1 < self.lines.len() {
                                 Some(self.lines[self.pos + 1])
                             } else {
@@ -2276,6 +2279,7 @@ impl<'a> Parser<'a> {
             open_code_span_openers: self.open_code_span_openers(),
             paragraph_open: self.is_paragraph_open(),
             list_item_content_open: self.is_list_item_content_open(),
+            list_item_paragraph_open: self.is_list_item_paragraph_open(),
             next_line,
             open_alpha_hint: lists::open_list_hint_at_indent(
                 &self.containers,
@@ -2631,6 +2635,15 @@ impl<'a> Parser<'a> {
                             line_to_append.unwrap_or(self.lines[self.pos]),
                         );
                         return LineDispatch::consumed(1);
+                    }
+
+                    // Content buffered in a list item that isn't a paragraph
+                    // (a heading, say) ends before a new setext heading.
+                    if parser_name == "setext_heading"
+                        && self.config.dialect == crate::options::Dialect::CommonMark
+                        && self.is_list_item_content_open()
+                    {
+                        self.emit_list_item_buffer_if_needed();
                     }
 
                     debug_assert!(
