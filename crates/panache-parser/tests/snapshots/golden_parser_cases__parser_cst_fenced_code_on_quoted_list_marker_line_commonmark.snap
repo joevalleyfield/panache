@@ -1,0 +1,93 @@
+---
+source: crates/panache-parser/tests/golden_parser_cases.rs
+expression: cst_output
+---
+DOCUMENT@0..87
+  BLOCK_QUOTE@0..22
+    BLOCK_QUOTE_MARKER@0..1 ">"
+    WHITESPACE@1..2 " "
+    LIST@2..22
+      LIST_ITEM@2..22
+        LIST_MARKER@2..3 "-"
+        WHITESPACE@3..4 " "
+        CODE_BLOCK@4..22
+          CODE_FENCE_OPEN@4..8
+            CODE_FENCE_MARKER@4..7 "```"
+            NEWLINE@7..8 "\n"
+          CODE_CONTENT@8..14
+            LINE_PREFIX@8..9 ">"
+            LINE_PREFIX@9..10 " "
+            LINE_PREFIX@10..12 "  "
+            TEXT@12..13 "x"
+            NEWLINE@13..14 "\n"
+          LINE_PREFIX@14..15 ">"
+          LINE_PREFIX@15..16 " "
+          LINE_PREFIX@16..18 "  "
+          CODE_FENCE_CLOSE@18..22
+            CODE_FENCE_MARKER@18..21 "```"
+            NEWLINE@21..22 "\n"
+  BLANK_LINE@22..23
+    BLANK_LINE@22..23 "\n"
+  BLOCK_QUOTE@23..51
+    BLOCK_QUOTE_MARKER@23..24 ">"
+    WHITESPACE@24..25 " "
+    LIST@25..51
+      LIST_ITEM@25..51
+        LIST_MARKER@25..27 "2."
+        WHITESPACE@27..28 " "
+        CODE_BLOCK@28..51
+          CODE_FENCE_OPEN@28..35
+            CODE_FENCE_MARKER@28..31 "~~~"
+            WHITESPACE@31..32 " "
+            CODE_INFO@32..34
+              CODE_LANGUAGE@32..34 "sh"
+            NEWLINE@34..35 "\n"
+          CODE_CONTENT@35..42
+            LINE_PREFIX@35..36 ">"
+            LINE_PREFIX@36..37 " "
+            LINE_PREFIX@37..40 "   "
+            TEXT@40..41 "x"
+            NEWLINE@41..42 "\n"
+          LINE_PREFIX@42..43 ">"
+          LINE_PREFIX@43..44 " "
+          LINE_PREFIX@44..47 "   "
+          CODE_FENCE_CLOSE@47..51
+            CODE_FENCE_MARKER@47..50 "~~~"
+            NEWLINE@50..51 "\n"
+  BLANK_LINE@51..52
+    BLANK_LINE@51..52 "\n"
+  BLOCK_QUOTE@52..80
+    BLOCK_QUOTE_MARKER@52..53 ">"
+    WHITESPACE@53..54 " "
+    LIST@54..80
+      LIST_ITEM@54..80
+        LIST_MARKER@54..55 "-"
+        WHITESPACE@55..56 " "
+        BLOCK_QUOTE@56..80
+          BLOCK_QUOTE_MARKER@56..57 ">"
+          WHITESPACE@57..58 " "
+          CODE_BLOCK@58..80
+            CODE_FENCE_OPEN@58..62
+              CODE_FENCE_MARKER@58..61 "```"
+              NEWLINE@61..62 "\n"
+            CODE_CONTENT@62..70
+              LINE_PREFIX@62..63 ">"
+              LINE_PREFIX@63..64 " "
+              LINE_PREFIX@64..66 "  "
+              LINE_PREFIX@66..67 ">"
+              LINE_PREFIX@67..68 " "
+              TEXT@68..69 "x"
+              NEWLINE@69..70 "\n"
+            LINE_PREFIX@70..71 ">"
+            LINE_PREFIX@71..72 " "
+            LINE_PREFIX@72..74 "  "
+            LINE_PREFIX@74..75 ">"
+            LINE_PREFIX@75..76 " "
+            CODE_FENCE_CLOSE@76..80
+              CODE_FENCE_MARKER@76..79 "```"
+              NEWLINE@79..80 "\n"
+  BLANK_LINE@80..81
+    BLANK_LINE@80..81 "\n"
+  PARAGRAPH@81..87
+    TEXT@81..86 "after"
+    NEWLINE@86..87 "\n"

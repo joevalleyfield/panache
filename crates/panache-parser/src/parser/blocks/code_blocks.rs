@@ -8,7 +8,7 @@ use rowan::{GreenNodeBuilder, TextRange};
 
 use super::blockquotes::{count_blockquote_markers, strip_n_blockquote_markers};
 use super::container_prefix::{
-    StrippedLines, advance_emitted_marker_columns, content_line_prefix_tail,
+    StripOp, StrippedLines, advance_emitted_marker_columns, content_line_prefix_tail,
 };
 use super::myst_directives::DirectiveCloser;
 use crate::options::{Dialect, Flavor};
@@ -18,9 +18,7 @@ use crate::parser::yaml::{
     YamlValidationContext, locate_yaml_diagnostic_ctx, parse_stream_with_prefix,
 };
 
-pub(crate) use super::container_prefix::{
-    bq_outer_of_list, emit_blockquote_prefix_tokens, strip_list_indent,
-};
+pub(crate) use super::container_prefix::{bq_outer_of_list, strip_list_indent};
 
 use crate::parser::utils::helpers::{
     strip_leading_spaces, strip_newline, trim_end_spaces_tabs, trim_start_spaces_tabs,
@@ -501,6 +499,22 @@ pub(crate) fn try_parse_fence_open(
     })
 }
 
+/// The fence's opening line on a list marker's line inside a quote, list,
+/// quote nesting. The scalar strip in [`prepare_fence_open_line`] takes every
+/// `>` together, so it can't express that order. The innermost container is a
+/// blockquote, so the core has already emitted everything before the fence.
+fn interleaved_open_line<'a>(window: &StrippedLines<'a, '_>) -> Option<&'a str> {
+    let ops = window.prefix().ops();
+    let is_quote = |op: &StripOp| matches!(op, StripOp::BlockQuoteMarker);
+    let first_quote = ops.iter().position(is_quote)?;
+    let interleaved = window.prefix().list_marker_consumed_on_line_0
+        && ops.last().is_some_and(is_quote)
+        && ops[first_quote..]
+            .iter()
+            .any(|op| matches!(op, StripOp::ListAdvance(_)));
+    interleaved.then(|| window.dispatch_tail())
+}
+
 fn prepare_fence_open_line<'a>(
     builder: &mut GreenNodeBuilder<'static>,
     window: &StrippedLines<'a, '_>,
@@ -510,13 +524,6 @@ fn prepare_fence_open_line<'a>(
     let prefix = window.prefix();
     let bq_depth = prefix.bq_depth();
     if let Some(first_line) = first_line_override {
-        if bq_depth > 0 && source_line != first_line {
-            let stripped = strip_n_blockquote_markers(source_line, bq_depth);
-            let prefix_len = source_line.len().saturating_sub(stripped.len());
-            if prefix_len > 0 {
-                emit_blockquote_prefix_tokens(builder, &source_line[..prefix_len]);
-            }
-        }
         let first_trimmed = strip_leading_spaces(first_line);
         let leading_ws_len = first_line.len().saturating_sub(first_trimmed.len());
         if leading_ws_len > 0 {
@@ -1083,7 +1090,8 @@ pub(crate) fn parse_fenced_code_block(
         }
         trimmed
     } else {
-        prepare_fence_open_line(builder, window, first_line_override)
+        let first_line = first_line_override.or_else(|| interleaved_open_line(window));
+        prepare_fence_open_line(builder, window, first_line)
     };
 
     builder.start_node(SyntaxKind::CODE_FENCE_OPEN.into());
@@ -1288,7 +1296,8 @@ pub(crate) fn parse_fenced_math_block(
 
     builder.start_node(SyntaxKind::DISPLAY_MATH.into());
 
-    let first_trimmed = prepare_fence_open_line(builder, window, first_line_override);
+    let first_line = first_line_override.or_else(|| interleaved_open_line(window));
+    let first_trimmed = prepare_fence_open_line(builder, window, first_line);
     let (opening_without_newline, opening_newline) = strip_newline(first_trimmed);
     builder.token(
         SyntaxKind::DISPLAY_MATH_MARKER.into(),
