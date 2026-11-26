@@ -563,22 +563,22 @@ fn prepare_fence_open_line<'a>(
         }
     };
 
-    let do_strip_bq =
-        |builder: &mut GreenNodeBuilder<'static>, s: &mut &'a str, pending: &mut Option<usize>| {
-            if bq_depth == 0 {
-                return;
-            }
-            let current_offset = source_line.len() - s.len();
-            flush_ws(builder, pending, current_offset);
-            *s = strip_n_blockquote_markers(s, bq_depth);
-        };
+    // The core has already emitted the opening line's `>` markers, and any
+    // list indent in front of them, so neither is emitted again here.
+    let do_strip_bq = |s: &mut &'a str, pending: &mut Option<usize>| {
+        if bq_depth == 0 {
+            return;
+        }
+        *pending = None;
+        *s = strip_n_blockquote_markers(s, bq_depth);
+    };
 
     if bq_outer_of_list(prefix) {
-        do_strip_bq(builder, &mut s, &mut pending_ws_start);
+        do_strip_bq(&mut s, &mut pending_ws_start);
         do_strip_list(&mut s, &mut pending_ws_start);
     } else {
         do_strip_list(&mut s, &mut pending_ws_start);
-        do_strip_bq(builder, &mut s, &mut pending_ws_start);
+        do_strip_bq(&mut s, &mut pending_ws_start);
     }
 
     let content_indent = prefix.content_indent();

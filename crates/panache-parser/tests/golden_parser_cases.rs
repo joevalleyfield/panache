@@ -867,6 +867,7 @@ golden_test_cases!(
     fenced_code,
     fenced_code_in_definition,
     fenced_code_in_list_blockquote,
+    fenced_code_in_list_item_blockquote_commonmark,
     fenced_code_quarto,
     fenced_code_unclosed_commonmark,
     fenced_code_unclosed_pandoc,
