@@ -606,6 +606,37 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// CommonMark: whether a line that carries only `bq_depth` of the open
+    /// quotes' markers starts a list item, and so ends the quoted paragraph
+    /// instead of continuing it. Any marker does, including an empty item and
+    /// an ordered number other than 1: the limits on what may interrupt a
+    /// paragraph apply to a paragraph in a container the line has matched, and
+    /// a lazy line hasn't matched the quote. The marker may be indented up to
+    /// three columns past the content column of the innermost list item the
+    /// line still reaches. Further than that, it is paragraph text.
+    pub(super) fn lazy_list_item_interrupts(&self, inner_content: &str, bq_depth: usize) -> bool {
+        if self.config.dialect != crate::options::Dialect::CommonMark {
+            return false;
+        }
+        let (indent_cols, _) = leading_indent(inner_content);
+        let mut quotes = 0;
+        let mut reached = 0;
+        for container in &self.containers.stack {
+            match container {
+                Container::BlockQuote { .. } => quotes += 1,
+                Container::ListItem { content_col, .. }
+                    if quotes == bq_depth && *content_col <= indent_cols =>
+                {
+                    reached = reached.max(*content_col);
+                }
+                _ => {}
+            }
+        }
+        indent_cols - reached < 4
+            && try_parse_list_marker(inner_content, self.config, lists::OpenListHint::None)
+                .is_some()
+    }
+
     /// Whether a `:::` line carrying `markers` blockquote markers closes the
     /// innermost open div, given that it is lazy at the current depth.
     ///

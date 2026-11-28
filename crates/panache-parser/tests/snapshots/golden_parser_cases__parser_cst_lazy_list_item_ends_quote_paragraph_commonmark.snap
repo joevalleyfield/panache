@@ -1,0 +1,224 @@
+---
+source: crates/panache-parser/tests/golden_parser_cases.rs
+expression: cst_output
+---
+DOCUMENT@0..386
+  BLOCK_QUOTE@0..6
+    BLOCK_QUOTE_MARKER@0..1 ">"
+    WHITESPACE@1..2 " "
+    PARAGRAPH@2..6
+      TEXT@2..5 "top"
+      NEWLINE@5..6 "\n"
+  LIST@6..15
+    LIST_ITEM@6..15
+      LIST_MARKER@6..7 "-"
+      WHITESPACE@7..8 " "
+      PLAIN@8..15
+        TEXT@8..14 "bullet"
+        NEWLINE@14..15 "\n"
+  BLANK_LINE@15..16
+    BLANK_LINE@15..16 "\n"
+  BLOCK_QUOTE@16..22
+    BLOCK_QUOTE_MARKER@16..17 ">"
+    WHITESPACE@17..18 " "
+    PARAGRAPH@18..22
+      TEXT@18..21 "top"
+      NEWLINE@21..22 "\n"
+  LIST@22..52
+    LIST_ITEM@22..52
+      LIST_MARKER@22..24 "2."
+      WHITESPACE@24..25 " "
+      PLAIN@25..52
+        TEXT@25..51 "ordered, not starting ..."
+        NEWLINE@51..52 "\n"
+  BLANK_LINE@52..53
+    BLANK_LINE@52..53 "\n"
+  LIST@53..79
+    LIST_ITEM@53..72
+      LIST_MARKER@53..54 "-"
+      WHITESPACE@54..55 " "
+      PLAIN@55..61
+        TEXT@55..60 "item:"
+        NEWLINE@60..61 "\n"
+      BLOCK_QUOTE@61..72
+        WHITESPACE@61..63 "  "
+        BLOCK_QUOTE_MARKER@63..64 ">"
+        WHITESPACE@64..65 " "
+        PARAGRAPH@65..72
+          TEXT@65..71 "quoted"
+          NEWLINE@71..72 "\n"
+    LIST_ITEM@72..79
+      LIST_MARKER@72..73 "-"
+      WHITESPACE@73..74 " "
+      PLAIN@74..79
+        TEXT@74..78 "next"
+        NEWLINE@78..79 "\n"
+  BLANK_LINE@79..80
+    BLANK_LINE@79..80 "\n"
+  LIST@80..109
+    LIST_ITEM@80..101
+      LIST_MARKER@80..82 "1."
+      WHITESPACE@82..83 " "
+      PLAIN@83..89
+        TEXT@83..88 "item:"
+        NEWLINE@88..89 "\n"
+      BLOCK_QUOTE@89..101
+        WHITESPACE@89..92 "   "
+        BLOCK_QUOTE_MARKER@92..93 ">"
+        WHITESPACE@93..94 " "
+        PARAGRAPH@94..101
+          TEXT@94..100 "quoted"
+          NEWLINE@100..101 "\n"
+    LIST_ITEM@101..109
+      LIST_MARKER@101..103 "2."
+      WHITESPACE@103..104 " "
+      PLAIN@104..109
+        TEXT@104..108 "next"
+        NEWLINE@108..109 "\n"
+  BLANK_LINE@109..110
+    BLANK_LINE@109..110 "\n"
+  LIST@110..201
+    LIST_ITEM@110..133
+      LIST_MARKER@110..111 "-"
+      WHITESPACE@111..112 " "
+      BLOCK_QUOTE@112..133
+        BLOCK_QUOTE_MARKER@112..113 ">"
+        WHITESPACE@113..114 " "
+        PARAGRAPH@114..133
+          TEXT@114..132 "on the marker line"
+          NEWLINE@132..133 "\n"
+    LIST_ITEM@133..140
+      LIST_MARKER@133..134 "-"
+      WHITESPACE@134..135 " "
+      PLAIN@135..140
+        TEXT@135..139 "next"
+        NEWLINE@139..140 "\n"
+    BLANK_LINE@140..141
+      BLANK_LINE@140..141 "\n"
+    LIST_ITEM@141..171
+      LIST_MARKER@141..142 "-"
+      WHITESPACE@142..143 " "
+      PLAIN@143..145
+        TEXT@143..144 "a"
+        NEWLINE@144..145 "\n"
+      LIST@145..171
+        LIST_ITEM@145..165
+          WHITESPACE@145..147 "  "
+          LIST_MARKER@147..148 "-"
+          WHITESPACE@148..149 " "
+          PLAIN@149..152
+            TEXT@149..151 "b:"
+            NEWLINE@151..152 "\n"
+          BLOCK_QUOTE@152..165
+            WHITESPACE@152..156 "    "
+            BLOCK_QUOTE_MARKER@156..157 ">"
+            WHITESPACE@157..158 " "
+            PARAGRAPH@158..165
+              TEXT@158..164 "quoted"
+              NEWLINE@164..165 "\n"
+        LIST_ITEM@165..171
+          WHITESPACE@165..167 "  "
+          LIST_MARKER@167..168 "-"
+          WHITESPACE@168..169 " "
+          PLAIN@169..171
+            TEXT@169..170 "c"
+            NEWLINE@170..171 "\n"
+    BLANK_LINE@171..172
+      BLANK_LINE@171..172 "\n"
+    LIST_ITEM@172..201
+      LIST_MARKER@172..173 "-"
+      WHITESPACE@173..174 " "
+      PLAIN@174..179
+        TEXT@174..178 "item"
+        NEWLINE@178..179 "\n"
+      BLOCK_QUOTE@179..190
+        WHITESPACE@179..181 "  "
+        BLOCK_QUOTE_MARKER@181..182 ">"
+        WHITESPACE@182..183 " "
+        PARAGRAPH@183..190
+          TEXT@183..189 "quoted"
+          NEWLINE@189..190 "\n"
+      LIST@190..201
+        LIST_ITEM@190..201
+          WHITESPACE@190..192 "  "
+          LIST_MARKER@192..193 "-"
+          WHITESPACE@193..194 " "
+          PLAIN@194..201
+            TEXT@194..200 "nested"
+            NEWLINE@200..201 "\n"
+  BLANK_LINE@201..202
+    BLANK_LINE@201..202 "\n"
+  BLOCK_QUOTE@202..217
+    BLOCK_QUOTE_MARKER@202..203 ">"
+    WHITESPACE@203..204 " "
+    PARAGRAPH@204..217
+      TEXT@204..209 "first"
+      NEWLINE@209..210 "\n"
+      TEXT@210..216 "second"
+      NEWLINE@216..217 "\n"
+  LIST@217..237
+    LIST_ITEM@217..237
+      WHITESPACE@217..220 "   "
+      LIST_MARKER@220..221 "*"
+      WHITESPACE@221..222 " "
+      PLAIN@222..237
+        TEXT@222..236 "indented three"
+        NEWLINE@236..237 "\n"
+  BLANK_LINE@237..238
+    BLANK_LINE@237..238 "\n"
+  BLOCK_QUOTE@238..271
+    BLOCK_QUOTE_MARKER@238..239 ">"
+    WHITESPACE@239..240 " "
+    BLOCK_QUOTE@240..248
+      BLOCK_QUOTE_MARKER@240..241 ">"
+      WHITESPACE@241..242 " "
+      PARAGRAPH@242..248
+        TEXT@242..247 "inner"
+        NEWLINE@247..248 "\n"
+    BLOCK_QUOTE_MARKER@248..249 ">"
+    WHITESPACE@249..250 " "
+    LIST@250..271
+      LIST_ITEM@250..271
+        LIST_MARKER@250..251 "-"
+        WHITESPACE@251..252 " "
+        PLAIN@252..271
+          TEXT@252..270 "in the outer quote"
+          NEWLINE@270..271 "\n"
+  BLANK_LINE@271..272
+    BLANK_LINE@271..272 "\n"
+  BLOCK_QUOTE@272..304
+    BLOCK_QUOTE_MARKER@272..273 ">"
+    WHITESPACE@273..274 " "
+    PARAGRAPH@274..304
+      TEXT@274..286 "four columns"
+      NEWLINE@286..287 "\n"
+      TEXT@287..303 "    - stays lazy"
+      NEWLINE@303..304 "\n"
+  BLANK_LINE@304..305
+    BLANK_LINE@304..305 "\n"
+  LIST@305..362
+    LIST_ITEM@305..362
+      LIST_MARKER@305..306 "-"
+      WHITESPACE@306..307 " "
+      PLAIN@307..312
+        TEXT@307..311 "item"
+        NEWLINE@311..312 "\n"
+      BLOCK_QUOTE@312..362
+        WHITESPACE@312..314 "  "
+        BLOCK_QUOTE_MARKER@314..315 ">"
+        WHITESPACE@315..316 " "
+        PARAGRAPH@316..362
+          TEXT@316..322 "quoted"
+          NEWLINE@322..323 "\n"
+          TEXT@323..361 "      - stays lazy, f ..."
+          NEWLINE@361..362 "\n"
+  BLANK_LINE@362..363
+    BLANK_LINE@362..363 "\n"
+  BLOCK_QUOTE@363..386
+    BLOCK_QUOTE_MARKER@363..364 ">"
+    WHITESPACE@364..365 " "
+    PARAGRAPH@365..386
+      TEXT@365..373 "no space"
+      NEWLINE@373..374 "\n"
+      TEXT@374..385 "-stays lazy"
+      NEWLINE@385..386 "\n"

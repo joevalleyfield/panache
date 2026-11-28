@@ -1223,7 +1223,7 @@ impl<'a> Parser<'a> {
                     inner_content,
                     &LazyInterruptContext::for_paragraph(),
                 );
-                if !interrupts.any() {
+                if !interrupts.any() && !self.lazy_list_item_interrupts(inner_content, bq_depth) {
                     if bq_depth > 0 {
                         let marker_info = self.marker_info_for_line(
                             blockquote_payload.as_ref(),

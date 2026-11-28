@@ -861,6 +861,7 @@ golden_test_cases!(
     fence_closer_scan_stops_at_list_item_end_pandoc,
     fence_interrupts_blockquote_paragraph_commonmark,
     fence_interrupts_reduced_marker_lazy_blockquote_commonmark,
+    lazy_list_item_ends_quote_paragraph_commonmark,
     tilde_fence_mid_paragraph_pandoc,
     blockquote_paragraph_tilde_continuation_pandoc,
     blockquote_marker_does_not_interrupt_paragraph_pandoc,
