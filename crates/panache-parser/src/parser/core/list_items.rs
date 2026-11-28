@@ -320,7 +320,10 @@ impl<'a> Parser<'a> {
             true,
             self.config.dialect,
         );
-        let window = StrippedLines::new(&self.lines, self.pos, &prefix);
+        // The recipe above names the innermost item only.
+        let item_bounds = ContainerPrefix::from_stack(&self.containers.stack, true, self.config);
+        let window =
+            StrippedLines::new(&self.lines, self.pos, &prefix).with_item_bounds(&item_bounds);
         let myst_directive_closer = self.innermost_myst_directive_closer();
         let new_pos = code_blocks::parse_fenced_code_block(
             &mut self.builder,

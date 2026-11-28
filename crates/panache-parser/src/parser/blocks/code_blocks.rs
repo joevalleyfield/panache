@@ -8,7 +8,8 @@ use rowan::{GreenNodeBuilder, TextRange};
 
 use super::blockquotes::{count_blockquote_markers, strip_n_blockquote_markers};
 use super::container_prefix::{
-    StripOp, StrippedLines, advance_emitted_marker_columns, content_line_prefix_tail,
+    ContainerPrefix, StripOp, StrippedLines, advance_emitted_marker_columns,
+    content_line_prefix_tail, leaves_list_item,
 };
 use super::myst_directives::DirectiveCloser;
 use crate::options::{Dialect, Flavor};
@@ -1050,6 +1051,34 @@ fn emit_code_info_node(
     builder.finish_node(); // CodeInfo
 }
 
+/// Where a list item ends a fence that is still open in it. In CommonMark a
+/// line left of the item's content column ends the item and the fence with
+/// it, even a line that would otherwise close the fence. Pandoc has no such
+/// rule: its fence needs a closer, which [`ContainerExitScan`] looks for.
+struct FenceItemEnd<'p> {
+    prefix: Option<&'p ContainerPrefix>,
+}
+
+impl<'p> FenceItemEnd<'p> {
+    fn new(window: &StrippedLines<'_, 'p>, dialect: Dialect) -> Self {
+        let prefix = window.item_bounds();
+        // An opening line that is itself short of the item (and isn't the
+        // marker's line) says the recipe doesn't describe where this fence
+        // sits, so it can't say where the item ends either.
+        let applies = dialect == Dialect::CommonMark
+            && (window.prefix().list_marker_consumed_on_line_0
+                || !leaves_list_item(prefix, window.raw()[window.pos()]));
+        Self {
+            prefix: applies.then_some(prefix),
+        }
+    }
+
+    fn reached(&self, line: &str) -> bool {
+        self.prefix
+            .is_some_and(|prefix| leaves_list_item(prefix, line))
+    }
+}
+
 /// Parse a fenced code block, consuming lines from the parser.
 /// Parse a fenced code block, consuming lines from the parser.
 /// Returns the new position after the code block.
@@ -1116,12 +1145,17 @@ pub(crate) fn parse_fenced_code_block(
     }
     builder.finish_node(); // CodeFenceOpen
 
+    let item_end = FenceItemEnd::new(window, Dialect::for_flavor(flavor));
     let mut current_pos = start_pos + 1;
     let mut content_lines: Vec<&str> = Vec::new(); // Store original lines for lossless parsing
     let mut found_closing = false;
 
     while current_pos < lines.len() {
         let line = lines[current_pos];
+
+        if item_end.reached(line) {
+            break;
+        }
 
         let probe = if bq_outer {
             line
@@ -1307,12 +1341,17 @@ pub(crate) fn parse_fenced_math_block(
         builder.token(SyntaxKind::NEWLINE.into(), opening_newline);
     }
 
+    let item_end = FenceItemEnd::new(window, dialect);
     let mut current_pos = start_pos + 1;
     let mut content_lines: Vec<&str> = Vec::new();
     let mut found_closing = false;
 
     while current_pos < lines.len() {
         let line = lines[current_pos];
+
+        if item_end.reached(line) {
+            break;
+        }
 
         let probe = if bq_outer {
             line

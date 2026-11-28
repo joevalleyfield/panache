@@ -2411,7 +2411,12 @@ impl<'a> Parser<'a> {
                 self.note_block_in_list_item();
 
                 let lines_consumed = {
+                    // Taken here, after the containers this line has left
+                    // are closed.
+                    let item_bounds =
+                        ContainerPrefix::from_stack(&self.containers.stack, false, self.config);
                     let stripped = StrippedLines::new(&self.lines, self.pos, &dispatcher_prefix)
+                        .with_item_bounds(&item_bounds)
                         .with_hugo_lookahead(&self.hugo_lookahead)
                         .with_jupyter_lookahead(&self.jupyter_lookahead);
                     self.block_registry.parse_prepared(
@@ -2672,7 +2677,12 @@ impl<'a> Parser<'a> {
                 self.note_block_in_list_item();
 
                 let lines_consumed = {
+                    // Taken here, after the containers this line has left
+                    // are closed.
+                    let item_bounds =
+                        ContainerPrefix::from_stack(&self.containers.stack, false, self.config);
                     let stripped = StrippedLines::new(&self.lines, self.pos, &dispatcher_prefix)
+                        .with_item_bounds(&item_bounds)
                         .with_hugo_lookahead(&self.hugo_lookahead)
                         .with_jupyter_lookahead(&self.jupyter_lookahead);
                     self.block_registry.parse_prepared(

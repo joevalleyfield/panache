@@ -1485,6 +1485,7 @@ golden_test_cases!(
     reference_link_code_span_precedence,
     reference_links,
     spaced_reference_links,
+    unclosed_fence_ends_with_list_item_commonmark,
     unresolved_collapsed_reference_pandoc,
     unresolved_full_reference_pandoc,
     unresolved_image_reference_pandoc,

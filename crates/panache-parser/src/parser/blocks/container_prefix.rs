@@ -1232,6 +1232,7 @@ pub(crate) struct StrippedLines<'a, 'p> {
     /// `line_pos`).
     dispatch: usize,
     prefix: &'p ContainerPrefix,
+    item_bounds: Option<&'p ContainerPrefix>,
     hugo_lookahead: Option<&'p std::cell::RefCell<super::hugo::LookaheadCache>>,
     jupyter_lookahead: Option<&'p std::cell::RefCell<super::jupyter::LookaheadCache>>,
 }
@@ -1244,6 +1245,7 @@ impl<'a, 'p> StrippedLines<'a, 'p> {
             base,
             dispatch: base,
             prefix,
+            item_bounds: None,
             hugo_lookahead: None,
             jupyter_lookahead: None,
         }
@@ -1263,9 +1265,26 @@ impl<'a, 'p> StrippedLines<'a, 'p> {
             base,
             dispatch,
             prefix,
+            item_bounds: None,
             hugo_lookahead: None,
             jupyter_lookahead: None,
         }
+    }
+
+    /// Name the containers that are open where the block is parsed, when
+    /// [`Self::prefix`] may differ from them: the dispatcher builds its
+    /// recipe before it closes the items a dedented line has left, and a
+    /// fence on a list marker's line gets one that names the innermost item
+    /// only. Stripping still follows `prefix`; this only answers where a
+    /// list item ends.
+    pub(crate) fn with_item_bounds(mut self, bounds: &'p ContainerPrefix) -> Self {
+        self.item_bounds = Some(bounds);
+        self
+    }
+
+    /// The recipe to test with [`leaves_list_item`].
+    pub(crate) fn item_bounds(&self) -> &'p ContainerPrefix {
+        self.item_bounds.unwrap_or(self.prefix)
     }
 
     /// Number of lines available from `base` onward (line 0 plus lookahead).
@@ -1677,6 +1696,60 @@ fn walk_content_line_prefix<'a>(
         }
     }
     tail
+}
+
+/// Whether a continuation line is too shallow for a list item in `prefix`:
+/// somewhere along the container walk it has text that starts left of the
+/// item's content column. CommonMark then ends the item, and with it every
+/// block still open inside. Only a paragraph continues lazily, so this is for
+/// blocks that don't, such as a fenced code block.
+///
+/// Columns are measured on the whole line, with tabs stopping every four, so
+/// a tab that follows a quote marker counts for as far as it really reaches.
+/// A blank line leaves nothing. The walk stops at a missing quote marker,
+/// which is the caller's quote-depth check to judge.
+pub(crate) fn leaves_list_item(prefix: &ContainerPrefix, line: &str) -> bool {
+    let bytes = line.as_bytes();
+    // `at` and `column` are the first byte not yet walked and its column.
+    // `base` is the column the next container starts at; it can fall inside
+    // a tab, short of the column of the next text.
+    let (mut at, mut column, mut base) = (0usize, 0usize, 0usize);
+    for op in prefix.ops() {
+        while let Some(&byte @ (b' ' | b'\t')) = bytes.get(at) {
+            column = if byte == b'\t' {
+                (column / 4 + 1) * 4
+            } else {
+                column + 1
+            };
+            at += 1;
+        }
+        if matches!(bytes.get(at), None | Some(b'\n' | b'\r')) {
+            return false;
+        }
+        let indent = column.saturating_sub(base);
+        match *op {
+            StripOp::ListAdvance(n) => {
+                if indent < n as usize {
+                    return true;
+                }
+                base += n as usize;
+            }
+            StripOp::ContentIndent(n) => base += indent.min(n as usize),
+            StripOp::BlockQuoteMarker => {
+                if bytes[at] != b'>' {
+                    return false;
+                }
+                at += 1;
+                column += 1;
+                base = column;
+                // One column of following white space belongs to the marker.
+                if matches!(bytes.get(at), Some(b' ' | b'\t')) {
+                    base += 1;
+                }
+            }
+        }
+    }
+    false
 }
 
 /// Advance past `target` columns of `line`, counting **any** character
