@@ -34,6 +34,26 @@ impl<'a> Parser<'a> {
         self.close_lists_above_indent(indent_cols);
     }
 
+    /// CommonMark: end a list item that holds an open quote when the line's
+    /// next text is a `>` left of the item's content column. The line doesn't
+    /// reach the item, so its marker can't continue a quote inside it: the
+    /// item, the quote and everything else in it close, and the line is then
+    /// read in the containers it does reach. Counting a line's markers alone
+    /// can't tell the two quotes apart (`- > a` / `> b` has one on each line).
+    pub(super) fn close_list_items_left_by_quote_marker(&mut self, line: &str) {
+        if self.config.dialect != crate::options::Dialect::CommonMark {
+            return;
+        }
+        let Some(item) = item_left_by_quote_marker(&self.containers.stack, line) else {
+            return;
+        };
+        self.close_containers_to(item);
+        // A quote isn't a sibling item, so it ends the list too.
+        if matches!(self.containers.last(), Some(Container::List { .. })) {
+            self.close_containers_to(self.containers.depth() - 1);
+        }
+    }
+
     /// Close enclosing list items (and their containing list) whose
     /// `content_col` exceeds the given indent. Under CommonMark this covers
     /// every interrupting block (HR, ATX heading, fenced code, ...): per §5.2
@@ -1635,6 +1655,71 @@ impl<'a> Parser<'a> {
         }
         self.dispatch_bq_after_list_item(finish)
     }
+}
+
+/// The stack index of the list item that `line`'s next `>` leaves, if that
+/// item holds an open quote. The containers are walked in order along the line,
+/// with tabs stopping every four columns. `None` when the line reaches every
+/// item up to the innermost quote, when the text left of an item isn't a quote
+/// marker (including a `>` four or more columns past the container reached,
+/// which is paragraph text), and when an outer quote's marker is missing, which
+/// the quote-depth handling judges.
+fn item_left_by_quote_marker(stack: &[Container], line: &str) -> Option<usize> {
+    let innermost_quote = stack
+        .iter()
+        .rposition(|c| matches!(c, Container::BlockQuote { .. }))?;
+    let bytes = line.as_bytes();
+    // `at` and `column` are the first byte not yet walked and its column.
+    // `base` is the column the current run of containers starts at; it can
+    // fall inside a tab, short of the column of the next text. `items` is the
+    // content column, from `base`, of the last list item reached: adjacent
+    // items measure theirs from the same place.
+    let (mut at, mut column, mut base, mut items) = (0usize, 0usize, 0usize, 0usize);
+    for (index, container) in stack[..=innermost_quote].iter().enumerate() {
+        while let Some(&byte @ (b' ' | b'\t')) = bytes.get(at) {
+            column = if byte == b'\t' {
+                (column / 4 + 1) * 4
+            } else {
+                column + 1
+            };
+            at += 1;
+        }
+        let indent = column.saturating_sub(base);
+        match container {
+            Container::ListItem { content_col, .. } => {
+                if indent < *content_col {
+                    let marker = bytes.get(at) == Some(&b'>')
+                        && indent.saturating_sub(items) < 4
+                        && index < innermost_quote;
+                    return marker.then_some(index);
+                }
+                items = *content_col;
+            }
+            Container::BlockQuote { .. } => {
+                // Four or more columns past the items reached, a `>` is
+                // text, not this quote's marker.
+                if bytes.get(at) != Some(&b'>') || indent.saturating_sub(items) > 3 {
+                    return None;
+                }
+                at += 1;
+                column += 1;
+                base = column;
+                // One column of following white space belongs to the marker.
+                if matches!(bytes.get(at), Some(b' ' | b'\t')) {
+                    base += 1;
+                }
+                items = 0;
+            }
+            Container::FootnoteDefinition { content_col }
+            | Container::Admonition { content_col }
+            | Container::Definition { content_col, .. } => {
+                base += items + indent.saturating_sub(items).min(*content_col);
+                items = 0;
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// Try each enabled table kind in dispatcher order.

@@ -779,6 +779,7 @@ impl<'a> Parser<'a> {
         if let Some(dispatch) = self.try_append_jupyter_math_continuation(line) {
             return dispatch;
         }
+        self.close_list_items_left_by_quote_marker(line);
         self.close_non_lazy_list_items(line);
         let (mut bq_depth, mut inner_content) = count_blockquote_markers(line);
         let mut bq_marker_line = line;
