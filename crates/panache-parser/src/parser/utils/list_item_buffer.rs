@@ -471,6 +471,30 @@ impl ListItemBuffer {
     /// `gobble` is the whole enclosing container chain, not just this item's
     /// column: the buffered lines are raw source, so an enclosing footnote
     /// definition's or outer item's share has not been taken off them yet.
+    /// Emit the quote markers buffered ahead of the first text. A line that
+    /// follows a block in a quoted item is buffered after its markers, and a
+    /// heading or thematic break is built from the text alone.
+    fn emit_leading_container_bytes(
+        &self,
+        builder: &mut GreenNodeBuilder<'static>,
+        gobble: &[usize],
+        config: &ParserOptions,
+    ) {
+        let lead = self
+            .segments
+            .iter()
+            .take_while(|segment| !matches!(segment, ListItemContent::Text(_)))
+            .count();
+        if lead == 0 {
+            return;
+        }
+        let mut trivia = Self::new();
+        trivia.segments = self.segments[..lead].to_vec();
+        trivia
+            .to_paragraph_buffer(gobble)
+            .emit_with_inlines(builder, config, false);
+    }
+
     pub(crate) fn to_paragraph_buffer(&self, gobble: &[usize]) -> ParagraphBuffer {
         self.paragraph_buffer(gobble, false, false)
     }
@@ -606,10 +630,12 @@ impl ListItemBuffer {
             {
                 let detect_line = &line[item_indent_prefix_len(line, gobble)..];
                 if let Some(level) = try_parse_atx_heading(detect_line) {
+                    self.emit_leading_container_bytes(builder, gobble, config);
                     emit_atx_heading(builder, &text, level, config);
                     return;
                 }
                 if try_parse_horizontal_rule(detect_line).is_some() {
+                    self.emit_leading_container_bytes(builder, gobble, config);
                     emit_horizontal_rule(builder, &text);
                     return;
                 }

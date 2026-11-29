@@ -1,0 +1,187 @@
+---
+source: crates/panache-parser/tests/golden_parser_cases.rs
+expression: cst_output
+---
+DOCUMENT@0..220
+  BLOCK_QUOTE@0..26
+    BLOCK_QUOTE_MARKER@0..1 ">"
+    WHITESPACE@1..2 " "
+    LIST@2..26
+      LIST_ITEM@2..26
+        LIST_MARKER@2..3 "-"
+        WHITESPACE@3..4 " "
+        CODE_BLOCK@4..16
+          CODE_FENCE_OPEN@4..8
+            CODE_FENCE_MARKER@4..7 "```"
+            NEWLINE@7..8 "\n"
+          LINE_PREFIX@8..9 ">"
+          LINE_PREFIX@9..10 " "
+          LINE_PREFIX@10..12 "  "
+          CODE_FENCE_CLOSE@12..16
+            CODE_FENCE_MARKER@12..15 "```"
+            NEWLINE@15..16 "\n"
+        LINE_PREFIX@16..17 ">"
+        LINE_PREFIX@17..18 " "
+        HORIZONTAL_RULE@18..26
+          HORIZONTAL_RULE@18..25 "    ***"
+          NEWLINE@25..26 "\n"
+  BLANK_LINE@26..27
+    BLANK_LINE@26..27 "\n"
+  HTML_BLOCK@27..36
+    HTML_BLOCK_TAG@27..36
+      TEXT@27..35 "<!-- -->"
+      NEWLINE@35..36 "\n"
+  BLANK_LINE@36..37
+    BLANK_LINE@36..37 "\n"
+  BLOCK_QUOTE@37..64
+    BLOCK_QUOTE_MARKER@37..38 ">"
+    WHITESPACE@38..39 " "
+    LIST@39..64
+      LIST_ITEM@39..64
+        LIST_MARKER@39..40 "-"
+        WHITESPACE@40..41 " "
+        CODE_BLOCK@41..53
+          CODE_FENCE_OPEN@41..45
+            CODE_FENCE_MARKER@41..44 "```"
+            NEWLINE@44..45 "\n"
+          LINE_PREFIX@45..46 ">"
+          LINE_PREFIX@46..47 " "
+          LINE_PREFIX@47..49 "  "
+          CODE_FENCE_CLOSE@49..53
+            CODE_FENCE_MARKER@49..52 "```"
+            NEWLINE@52..53 "\n"
+        LINE_PREFIX@53..54 ">"
+        LINE_PREFIX@54..55 " "
+        HEADING@55..64
+          WHITESPACE@55..60 "     "
+          ATX_HEADING_MARKER@60..61
+            ATX_HEADING_MARKER@60..61 "#"
+          WHITESPACE@61..62 " "
+          HEADING_CONTENT@62..63
+            TEXT@62..63 "g"
+          NEWLINE@63..64 "\n"
+  BLANK_LINE@64..65
+    BLANK_LINE@64..65 "\n"
+  HTML_BLOCK@65..74
+    HTML_BLOCK_TAG@65..74
+      TEXT@65..73 "<!-- -->"
+      NEWLINE@73..74 "\n"
+  BLANK_LINE@74..75
+    BLANK_LINE@74..75 "\n"
+  BLOCK_QUOTE@75..96
+    BLOCK_QUOTE_MARKER@75..76 ">"
+    WHITESPACE@76..77 " "
+    LIST@77..96
+      LIST_ITEM@77..96
+        LIST_MARKER@77..78 "-"
+        WHITESPACE@78..79 " "
+        CODE_BLOCK@79..85
+          CODE_CONTENT@79..85
+            WHITESPACE@79..83 "    "
+            TEXT@83..84 "x"
+            NEWLINE@84..85 "\n"
+        LINE_PREFIX@85..86 ">"
+        LINE_PREFIX@86..87 " "
+        HORIZONTAL_RULE@87..96
+          HORIZONTAL_RULE@87..95 "     ***"
+          NEWLINE@95..96 "\n"
+  BLANK_LINE@96..97
+    BLANK_LINE@96..97 "\n"
+  HTML_BLOCK@97..106
+    HTML_BLOCK_TAG@97..106
+      TEXT@97..105 "<!-- -->"
+      NEWLINE@105..106 "\n"
+  BLANK_LINE@106..107
+    BLANK_LINE@106..107 "\n"
+  BLOCK_QUOTE@107..136
+    BLOCK_QUOTE_MARKER@107..108 ">"
+    WHITESPACE@108..109 " "
+    LIST@109..136
+      LIST_ITEM@109..136
+        LIST_MARKER@109..110 "-"
+        WHITESPACE@110..111 " "
+        PLAIN@111..113
+          TEXT@111..112 "a"
+          NEWLINE@112..113 "\n"
+        BLOCK_QUOTE_MARKER@113..114 ">"
+        BLANK_LINE@114..115
+          BLANK_LINE@114..115 "\n"
+        LINE_PREFIX@115..116 ">"
+        LINE_PREFIX@116..117 " "
+        CODE_BLOCK@117..125
+          CODE_CONTENT@117..125
+            WHITESPACE@117..123 "      "
+            TEXT@123..124 "y"
+            NEWLINE@124..125 "\n"
+        LINE_PREFIX@125..126 ">"
+        LINE_PREFIX@126..127 " "
+        HORIZONTAL_RULE@127..136
+          HORIZONTAL_RULE@127..135 "     ***"
+          NEWLINE@135..136 "\n"
+  BLANK_LINE@136..137
+    BLANK_LINE@136..137 "\n"
+  HTML_BLOCK@137..146
+    HTML_BLOCK_TAG@137..146
+      TEXT@137..145 "<!-- -->"
+      NEWLINE@145..146 "\n"
+  BLANK_LINE@146..147
+    BLANK_LINE@146..147 "\n"
+  BLOCK_QUOTE@147..179
+    BLOCK_QUOTE_MARKER@147..148 ">"
+    WHITESPACE@148..149 " "
+    BLOCK_QUOTE@149..179
+      BLOCK_QUOTE_MARKER@149..150 ">"
+      WHITESPACE@150..151 " "
+      LIST@151..179
+        LIST_ITEM@151..179
+          LIST_MARKER@151..152 "-"
+          WHITESPACE@152..153 " "
+          CODE_BLOCK@153..167
+            CODE_FENCE_OPEN@153..157
+              CODE_FENCE_MARKER@153..156 "```"
+              NEWLINE@156..157 "\n"
+            LINE_PREFIX@157..158 ">"
+            LINE_PREFIX@158..159 " "
+            LINE_PREFIX@159..160 ">"
+            LINE_PREFIX@160..161 " "
+            LINE_PREFIX@161..163 "  "
+            CODE_FENCE_CLOSE@163..167
+              CODE_FENCE_MARKER@163..166 "```"
+              NEWLINE@166..167 "\n"
+          LINE_PREFIX@167..168 ">"
+          LINE_PREFIX@168..169 " "
+          LINE_PREFIX@169..170 ">"
+          LINE_PREFIX@170..171 " "
+          HORIZONTAL_RULE@171..179
+            HORIZONTAL_RULE@171..178 "    ***"
+            NEWLINE@178..179 "\n"
+  BLANK_LINE@179..180
+    BLANK_LINE@179..180 "\n"
+  HTML_BLOCK@180..189
+    HTML_BLOCK_TAG@180..189
+      TEXT@180..188 "<!-- -->"
+      NEWLINE@188..189 "\n"
+  BLANK_LINE@189..190
+    BLANK_LINE@189..190 "\n"
+  BLOCK_QUOTE@190..220
+    BLOCK_QUOTE_MARKER@190..191 ">"
+    WHITESPACE@191..192 " "
+    LIST@192..220
+      LIST_ITEM@192..220
+        LIST_MARKER@192..194 "1."
+        WHITESPACE@194..195 " "
+        CODE_BLOCK@195..208
+          CODE_FENCE_OPEN@195..199
+            CODE_FENCE_MARKER@195..198 "~~~"
+            NEWLINE@198..199 "\n"
+          LINE_PREFIX@199..200 ">"
+          LINE_PREFIX@200..201 " "
+          LINE_PREFIX@201..204 "   "
+          CODE_FENCE_CLOSE@204..208
+            CODE_FENCE_MARKER@204..207 "~~~"
+            NEWLINE@207..208 "\n"
+        LINE_PREFIX@208..209 ">"
+        LINE_PREFIX@209..210 " "
+        HORIZONTAL_RULE@210..220
+          HORIZONTAL_RULE@210..219 "      ---"
+          NEWLINE@219..220 "\n"
