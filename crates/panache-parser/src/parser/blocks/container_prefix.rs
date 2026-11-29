@@ -1752,6 +1752,78 @@ pub(crate) fn leaves_list_item(prefix: &ContainerPrefix, line: &str) -> bool {
     false
 }
 
+/// What a line is to an indented code block open in `prefix`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum IndentedCodeLine {
+    /// It reaches every container and is indented four more columns.
+    Code,
+    /// A blank line with every quote marker `prefix` needs. It is in the
+    /// block only if a code line follows.
+    Blank,
+    /// It isn't in the block: it leaves a container, or its text starts
+    /// less than four columns into the innermost one.
+    End,
+}
+
+/// Classify a continuation line the way CommonMark reads it, for an
+/// indented code block in the containers of `prefix`. Columns are measured
+/// as in [`leaves_list_item`]. Indented code never continues lazily, so each
+/// container must really be reached.
+pub(crate) fn indented_code_line(prefix: &ContainerPrefix, line: &str) -> IndentedCodeLine {
+    let bytes = line.as_bytes();
+    let (mut at, mut column, mut base) = (0usize, 0usize, 0usize);
+    let skip_blanks = |at: &mut usize, column: &mut usize| {
+        while let Some(&byte @ (b' ' | b'\t')) = bytes.get(*at) {
+            *column = if byte == b'\t' {
+                (*column / 4 + 1) * 4
+            } else {
+                *column + 1
+            };
+            *at += 1;
+        }
+        matches!(bytes.get(*at), None | Some(b'\n' | b'\r'))
+    };
+    let ops = prefix.ops();
+    for (index, op) in ops.iter().enumerate() {
+        if skip_blanks(&mut at, &mut column) {
+            let quoted = ops[index..].contains(&StripOp::BlockQuoteMarker);
+            return if quoted {
+                IndentedCodeLine::End
+            } else {
+                IndentedCodeLine::Blank
+            };
+        }
+        let indent = column.saturating_sub(base);
+        match *op {
+            StripOp::ListAdvance(n) | StripOp::ContentIndent(n) => {
+                if indent < n as usize {
+                    return IndentedCodeLine::End;
+                }
+                base += n as usize;
+            }
+            StripOp::BlockQuoteMarker => {
+                if bytes[at] != b'>' || indent > 3 {
+                    return IndentedCodeLine::End;
+                }
+                at += 1;
+                column += 1;
+                base = column;
+                // One column of following white space belongs to the marker.
+                if matches!(bytes.get(at), Some(b' ' | b'\t')) {
+                    base += 1;
+                }
+            }
+        }
+    }
+    if skip_blanks(&mut at, &mut column) {
+        IndentedCodeLine::Blank
+    } else if column.saturating_sub(base) >= 4 {
+        IndentedCodeLine::Code
+    } else {
+        IndentedCodeLine::End
+    }
+}
+
 /// Advance past `target` columns of `line`, counting **any** character
 /// as a column. Tabs round up to the next 4-column stop; a tab that
 /// would overshoot the target is left intact (mirrors

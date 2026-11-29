@@ -1587,11 +1587,11 @@ impl<'a> Parser<'a> {
                     } else if let Some(extras) = self.maybe_open_line_block_in_new_list_item() {
                         extras
                     } else {
-                        self.maybe_open_indented_code_in_new_list_item();
+                        let code_extras = self.maybe_open_indented_code_in_new_list_item();
                         if let Some(extras) = self.maybe_open_definition_term_in_new_list_item() {
                             extras
                         } else {
-                            self.dispatch_bq_after_list_item(finish)
+                            code_extras + self.dispatch_bq_after_list_item(finish)
                         }
                     };
                     return LineDispatch::consumed(1 + extras);

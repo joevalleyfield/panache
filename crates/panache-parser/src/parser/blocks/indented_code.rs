@@ -99,15 +99,36 @@ pub(crate) fn parse_indented_code_block(
     bq_depth: usize,
     base_indent: usize,
 ) -> usize {
+    builder.start_node(SyntaxKind::CODE_BLOCK.into());
+    builder.start_node(SyntaxKind::CODE_CONTENT.into());
+
+    let end = emit_indented_code_lines(builder, lines, start_pos, start_pos, bq_depth, base_indent);
+
+    builder.finish_node(); // CodeContent
+    builder.finish_node(); // CodeBlock
+
+    end
+}
+
+/// Emit the lines of an indented code block into an open `CODE_CONTENT`,
+/// from `from_pos` to the first line that doesn't belong to it, and return
+/// that line's position. `start_pos` is the block's first line, whose quote
+/// markers the caller has already emitted; it is before `from_pos` when the
+/// caller has emitted that line too (a block on a list marker's line).
+pub(crate) fn emit_indented_code_lines(
+    builder: &mut GreenNodeBuilder<'static>,
+    lines: &[&str],
+    start_pos: usize,
+    from_pos: usize,
+    bq_depth: usize,
+    base_indent: usize,
+) -> usize {
     use super::blockquotes::{
         count_blockquote_markers, emit_one_line_prefix_marker, strip_n_blockquote_markers,
     };
     use crate::parser::utils::marker_utils::parse_blockquote_marker_info;
 
-    builder.start_node(SyntaxKind::CODE_BLOCK.into());
-    builder.start_node(SyntaxKind::CODE_CONTENT.into());
-
-    let mut current_pos = start_pos;
+    let mut current_pos = from_pos;
     let code_indent = base_indent + 4;
 
     while current_pos < lines.len() {
@@ -211,9 +232,6 @@ pub(crate) fn parse_indented_code_block(
 
         current_pos += 1;
     }
-
-    builder.finish_node(); // CodeContent
-    builder.finish_node(); // CodeBlock
 
     current_pos
 }

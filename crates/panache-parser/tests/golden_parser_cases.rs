@@ -1487,6 +1487,7 @@ golden_test_cases!(
     spaced_reference_links,
     unclosed_fence_ends_with_list_item_commonmark,
     quote_marker_short_of_list_item_commonmark,
+    indented_code_on_marker_line_commonmark,
     quoted_item_break_after_block_keeps_marker_commonmark,
     unresolved_collapsed_reference_pandoc,
     unresolved_full_reference_pandoc,

@@ -1,4 +1,6 @@
 use super::*;
+use crate::parser::blocks::container_prefix::{IndentedCodeLine, indented_code_line};
+use crate::parser::blocks::indented_code;
 
 impl<'a> Parser<'a> {
     pub(super) fn close_non_lazy_list_items(&mut self, line: &str) {
@@ -600,13 +602,15 @@ impl<'a> Parser<'a> {
     /// of whitespace and non-empty content, the content begins as an indented
     /// code block on the marker line. The marker parser collapses the post-
     /// marker whitespace to "marker + 1 (possibly virtual) space" and leaves
-    /// the surplus in the post-marker text. This helper detects such a single-
-    /// line indented-code first-line and converts the buffered text into a
+    /// the surplus in the post-marker text. This helper detects such an
+    /// indented-code first line and converts the buffered text into a
     /// CODE_BLOCK > CODE_CONTENT inside the LIST_ITEM.
     ///
-    /// Multi-line accumulation (subsequent indented-code lines on continuation
-    /// lines) is handled by the regular block-detection path.
-    pub(super) fn maybe_open_indented_code_in_new_list_item(&mut self) {
+    /// In the CommonMark dialect the block also takes the indented lines that
+    /// follow, with any blank lines between them. Returns the number of those
+    /// extra lines. In Pandoc-markdown the block holds the marker line alone
+    /// and the lines after it go through the regular block-detection path.
+    pub(super) fn maybe_open_indented_code_in_new_list_item(&mut self) -> usize {
         let Some(Container::ListItem {
             content_col,
             buffer,
@@ -614,13 +618,13 @@ impl<'a> Parser<'a> {
             virtual_marker_space,
         }) = self.containers.stack.last()
         else {
-            return;
+            return 0;
         };
         if *marker_only {
-            return;
+            return 0;
         }
         let Some(text) = buffer.sole_text_segment() else {
-            return;
+            return 0;
         };
         let content_col = *content_col;
         let virtual_marker_space = *virtual_marker_space;
@@ -629,7 +633,7 @@ impl<'a> Parser<'a> {
         let mut iter = text_owned.split_inclusive('\n');
         let line_with_nl = iter.next().unwrap_or("").to_string();
         if iter.next().is_some() {
-            return;
+            return 0;
         }
 
         let line_no_nl = line_with_nl
@@ -651,10 +655,10 @@ impl<'a> Parser<'a> {
         );
 
         if buffer_start_col + cols_walked < target {
-            return;
+            return 0;
         }
         if ws_bytes >= line_no_nl.len() {
-            return;
+            return 0;
         }
 
         if let Some(Container::ListItem { buffer, .. }) = self.containers.stack.last_mut() {
@@ -674,8 +678,44 @@ impl<'a> Parser<'a> {
         if !nl_suffix.is_empty() {
             self.builder.token(SyntaxKind::NEWLINE.into(), nl_suffix);
         }
+        let extras = self.emit_indented_code_after_marker_line(content_col);
         self.builder.finish_node();
         self.builder.finish_node();
+        extras
+    }
+
+    /// Add the lines that continue an indented code block begun on the marker
+    /// line of the list item on top of the stack.
+    fn emit_indented_code_after_marker_line(&mut self, content_col: usize) -> usize {
+        if self.config.dialect != crate::options::Dialect::CommonMark {
+            return 0;
+        }
+        let bounds = ContainerPrefix::from_stack(&self.containers.stack, false, self.config);
+        let first = self.pos + 1;
+        let mut end = first;
+        for (index, line) in self.lines.iter().enumerate().skip(first) {
+            match indented_code_line(&bounds, line) {
+                IndentedCodeLine::Code => end = index + 1,
+                IndentedCodeLine::Blank => {}
+                IndentedCodeLine::End => break,
+            }
+        }
+        if end == first {
+            return 0;
+        }
+        // The emitter reads quote markers and indentation as it does for any
+        // indented code block, and can stop before `end`.
+        let bq_depth = self.current_blockquote_depth();
+        let base_indent = self.content_container_indent_to_strip() + content_col;
+        let stopped = indented_code::emit_indented_code_lines(
+            &mut self.builder,
+            &self.lines[..end],
+            self.pos,
+            first,
+            bq_depth,
+            base_indent,
+        );
+        stopped - first
     }
 
     pub(super) fn has_matching_fence_closer(
@@ -1489,11 +1529,11 @@ impl<'a> Parser<'a> {
                     if let Some(extras) = self.maybe_open_line_block_in_new_list_item() {
                         return extras;
                     }
-                    self.maybe_open_indented_code_in_new_list_item();
+                    let code_extras = self.maybe_open_indented_code_in_new_list_item();
                     if let Some(extras) = self.maybe_open_definition_term_in_new_list_item() {
                         return extras;
                     }
-                    return self.dispatch_bq_after_list_item(finish);
+                    return code_extras + self.dispatch_bq_after_list_item(finish);
                 }
             }
 
@@ -1525,11 +1565,11 @@ impl<'a> Parser<'a> {
             if let Some(extras) = self.maybe_open_line_block_in_new_list_item() {
                 return extras;
             }
-            self.maybe_open_indented_code_in_new_list_item();
+            let code_extras = self.maybe_open_indented_code_in_new_list_item();
             if let Some(extras) = self.maybe_open_definition_term_in_new_list_item() {
                 return extras;
             }
-            return self.dispatch_bq_after_list_item(finish);
+            return code_extras + self.dispatch_bq_after_list_item(finish);
         }
 
         if let Some(level) = matched_level {
@@ -1582,11 +1622,11 @@ impl<'a> Parser<'a> {
             if let Some(extras) = self.maybe_open_line_block_in_new_list_item() {
                 return extras;
             }
-            self.maybe_open_indented_code_in_new_list_item();
+            let code_extras = self.maybe_open_indented_code_in_new_list_item();
             if let Some(extras) = self.maybe_open_definition_term_in_new_list_item() {
                 return extras;
             }
-            return self.dispatch_bq_after_list_item(finish);
+            return code_extras + self.dispatch_bq_after_list_item(finish);
         }
 
         if matches!(self.containers.last(), Some(Container::Paragraph { .. })) {
@@ -1649,11 +1689,11 @@ impl<'a> Parser<'a> {
         if let Some(extras) = self.maybe_open_line_block_in_new_list_item() {
             return extras;
         }
-        self.maybe_open_indented_code_in_new_list_item();
+        let code_extras = self.maybe_open_indented_code_in_new_list_item();
         if let Some(extras) = self.maybe_open_definition_term_in_new_list_item() {
             return extras;
         }
-        self.dispatch_bq_after_list_item(finish)
+        code_extras + self.dispatch_bq_after_list_item(finish)
     }
 }
 
