@@ -614,6 +614,50 @@ impl ContainerPrefix {
             .count()
     }
 
+    /// Strip through the last quote marker this prefix names, reading the
+    /// list indentation that precedes each marker as whitespace the line
+    /// really has. Returns the rest, which keeps any list indent inside the
+    /// innermost quote, and how many markers were found.
+    ///
+    /// A plain marker count on the raw line reads only three columns of
+    /// indentation before a marker, so a quote inside an item whose content
+    /// column is four or more (`10.`, or a list in a list) looked unquoted.
+    /// A line that falls short of a list column stops the walk with the
+    /// markers found so far, which the caller reads as a lazy line.
+    pub fn strip_through_quote_markers<'a>(&self, line: &'a str) -> (&'a str, usize) {
+        let want = self.bq_depth();
+        let ops = self.ops();
+        let mut s = line;
+        let mut rest = line;
+        let mut found = 0usize;
+        let mut i = 0;
+        while i < ops.len() && found < want {
+            match ops[i] {
+                StripOp::BlockQuoteMarker => {
+                    let run = blockquote_run_len(&ops[i..]);
+                    let (after, n) = strip_blockquote_markers_counted(s, run);
+                    s = after;
+                    found += n;
+                    if n > 0 {
+                        rest = after;
+                    }
+                    if n < run {
+                        break;
+                    }
+                    i += run;
+                }
+                StripOp::ListAdvance(n) | StripOp::ContentIndent(n) => {
+                    match advance_ws_columns(s, n) {
+                        ColumnAdvance::Reached(after) => s = after,
+                        _ => break,
+                    }
+                    i += 1;
+                }
+            }
+        }
+        (rest, found)
+    }
+
     /// Innermost (last) `ListAdvance` op's column count, or 0 when
     /// the prefix contains no list-advance op. Kept as a back-compat
     /// accessor for callers that previously read

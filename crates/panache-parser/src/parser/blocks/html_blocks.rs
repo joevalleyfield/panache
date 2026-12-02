@@ -2027,10 +2027,11 @@ fn parse_commonmark_html_block(
     let mut close_start = None;
     if !is_closing_marker(first, block_type) {
         while let Some(&line) = lines.get(end_pos) {
-            let (depth, _) = count_blockquote_markers(line);
             // Only enclosing quote markers are structural here. Any further
             // `>` belongs to the HTML, including a multiline tag's closer.
-            let content = strip_n_blockquote_markers(line, prefix.bq_depth());
+            // A list's indentation before a marker counts as indentation,
+            // however many columns it spans.
+            let (content, depth) = prefix.strip_through_quote_markers(line);
             // An outer directive fence also bounds opaque HTML in its body.
             if myst_directive_closer.is_some_and(|closer| closer.matches(line)) {
                 break;
