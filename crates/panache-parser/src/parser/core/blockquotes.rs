@@ -248,7 +248,12 @@ impl<'a> Parser<'a> {
         if used_shifted && !shifted_prefix.is_empty() {
             let (prefix_cols, _) = leading_indent(shifted_prefix);
             if let Some(first) = marker_info.first_mut() {
-                first.leading_spaces += prefix_cols;
+                if shifted_prefix.contains('\t') {
+                    // A tab can't be re-spelled as columns and still print back.
+                    first.leading_text = Some(shifted_prefix.to_owned());
+                } else {
+                    first.leading_spaces += prefix_cols;
+                }
             }
         }
         marker_info
@@ -459,11 +464,7 @@ impl<'a> Parser<'a> {
     ) {
         for i in 0..depth {
             if let Some(info) = marker_info.get(i) {
-                blockquotes::emit_one_blockquote_marker(
-                    &mut self.builder,
-                    info.leading_spaces,
-                    info.has_trailing_space,
-                );
+                blockquotes::emit_marker_info(&mut self.builder, info);
             }
         }
     }
@@ -720,10 +721,7 @@ impl<'a> Parser<'a> {
             );
             for i in 0..fold.bq_depth {
                 if let Some(info) = marker_info.get(i) {
-                    self.emit_or_buffer_blockquote_marker(
-                        info.leading_spaces,
-                        info.has_trailing_space,
-                    );
+                    self.emit_or_buffer_blockquote_marker(info);
                 }
             }
         }
@@ -751,15 +749,18 @@ impl<'a> Parser<'a> {
     /// Otherwise emit it directly to the builder.
     pub(super) fn emit_or_buffer_blockquote_marker(
         &mut self,
-        leading_spaces: usize,
-        has_trailing_space: bool,
+        info: &marker_utils::BlockQuoteMarkerInfo,
     ) {
+        let leading_spaces = info.leading_spaces;
+        let has_trailing_space = info.has_trailing_space;
+        let prefix = info.leading_text.as_deref().unwrap_or("");
         if let Some(Container::ListItem {
             buffer,
             marker_only,
             ..
         }) = self.containers.stack.last_mut()
         {
+            buffer.push_prefix(prefix);
             buffer.push_blockquote_marker(leading_spaces, has_trailing_space);
             *marker_only = false;
             return;
@@ -771,22 +772,15 @@ impl<'a> Parser<'a> {
             ..
         }) = self.containers.stack.last_mut()
         {
+            plain_buffer.push_indent(prefix);
             plain_buffer.push_marker(leading_spaces, has_trailing_space);
             return;
         }
 
         if matches!(self.containers.last(), Some(Container::Paragraph { .. })) {
-            paragraphs::append_paragraph_marker(
-                &mut self.containers,
-                leading_spaces,
-                has_trailing_space,
-            );
+            paragraphs::append_paragraph_marker(&mut self.containers, info);
         } else {
-            blockquotes::emit_one_blockquote_marker(
-                &mut self.builder,
-                leading_spaces,
-                has_trailing_space,
-            );
+            blockquotes::emit_marker_info(&mut self.builder, info);
         }
     }
 }

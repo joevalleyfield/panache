@@ -314,11 +314,7 @@ impl<'a> Parser<'a> {
                         for level in 0..blockquote_depth {
                             self.builder.start_node(SyntaxKind::BLOCK_QUOTE.into());
                             if let Some(info) = marker_info.get(level) {
-                                blockquotes::emit_one_blockquote_marker(
-                                    &mut self.builder,
-                                    info.leading_spaces,
-                                    info.has_trailing_space,
-                                );
+                                blockquotes::emit_marker_info(&mut self.builder, info);
                             }
                             self.containers.push(Container::BlockQuote {
                                 start_line: Some(self.pos),

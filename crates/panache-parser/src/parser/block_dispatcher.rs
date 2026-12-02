@@ -18,8 +18,7 @@ use super::diagnostics::Diagnostics;
 
 use super::blocks::admonitions::{AdmonitionOpen, try_parse_admonition_open};
 use super::blocks::blockquotes::{
-    can_start_blockquote, count_blockquote_markers, emit_one_blockquote_marker,
-    strip_n_blockquote_markers,
+    can_start_blockquote, count_blockquote_markers, emit_marker_info, strip_n_blockquote_markers,
 };
 use super::blocks::code_blocks::{
     CodeBlockType, ContainerExitScan, FenceInfo, InfoString, is_closing_fence, is_gfm_math_fence,
@@ -885,7 +884,7 @@ impl BlockParser for BlockQuoteParser {
         for level in 0..prepared.depth {
             builder.start_node(SyntaxKind::BLOCK_QUOTE.into());
             if let Some(info) = marker_info.get(level) {
-                emit_one_blockquote_marker(builder, info.leading_spaces, info.has_trailing_space);
+                emit_marker_info(builder, info);
             }
         }
 

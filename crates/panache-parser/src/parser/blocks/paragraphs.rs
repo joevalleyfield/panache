@@ -335,11 +335,11 @@ pub(in crate::parser) fn append_paragraph_line_gobbling(
 /// position when the paragraph is closed.
 pub(in crate::parser) fn append_paragraph_marker(
     containers: &mut ContainerStack,
-    leading_spaces: usize,
-    has_trailing_space: bool,
+    info: &crate::parser::utils::marker_utils::BlockQuoteMarkerInfo,
 ) {
     if let Some(Container::Paragraph { buffer, .. }) = containers.stack.last_mut() {
-        buffer.push_marker(leading_spaces, has_trailing_space);
+        buffer.push_indent(info.leading_text.as_deref().unwrap_or(""));
+        buffer.push_marker(info.leading_spaces, info.has_trailing_space);
     }
 }
 

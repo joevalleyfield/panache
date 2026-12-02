@@ -709,11 +709,7 @@ impl<'a> Parser<'a> {
         for level in 0..prepared.depth {
             self.builder.start_node(SyntaxKind::BLOCK_QUOTE.into());
             if let Some(info) = prepared.marker_info.get(level) {
-                blockquotes::emit_one_blockquote_marker(
-                    &mut self.builder,
-                    info.leading_spaces,
-                    info.has_trailing_space,
-                );
+                blockquotes::emit_marker_info(&mut self.builder, info);
             }
             self.containers.push(Container::BlockQuote {
                 start_line: Some(self.pos),
@@ -1118,10 +1114,7 @@ impl<'a> Parser<'a> {
                 );
                 for i in 0..current_bq_depth {
                     if let Some(info) = marker_info.get(i) {
-                        self.emit_or_buffer_blockquote_marker(
-                            info.leading_spaces,
-                            info.has_trailing_space,
-                        );
+                        self.emit_or_buffer_blockquote_marker(info);
                     }
                 }
 
@@ -1185,11 +1178,7 @@ impl<'a> Parser<'a> {
             } else {
                 for level in 0..current_bq_depth {
                     if let Some(info) = marker_info.get(level) {
-                        blockquotes::emit_one_blockquote_marker(
-                            &mut self.builder,
-                            info.leading_spaces,
-                            info.has_trailing_space,
-                        );
+                        blockquotes::emit_marker_info(&mut self.builder, info);
                     }
                 }
 
@@ -1197,11 +1186,7 @@ impl<'a> Parser<'a> {
                     self.builder.start_node(SyntaxKind::BLOCK_QUOTE.into());
 
                     if let Some(info) = marker_info.get(level) {
-                        blockquotes::emit_one_blockquote_marker(
-                            &mut self.builder,
-                            info.leading_spaces,
-                            info.has_trailing_space,
-                        );
+                        blockquotes::emit_marker_info(&mut self.builder, info);
                     }
 
                     self.containers.push(Container::BlockQuote {
@@ -1235,11 +1220,7 @@ impl<'a> Parser<'a> {
                         );
                         for i in 0..bq_depth {
                             if let Some(info) = marker_info.get(i) {
-                                paragraphs::append_paragraph_marker(
-                                    &mut self.containers,
-                                    info.leading_spaces,
-                                    info.has_trailing_space,
-                                );
+                                paragraphs::append_paragraph_marker(&mut self.containers, info);
                             }
                         }
                         paragraphs::append_paragraph_line(
@@ -1284,10 +1265,7 @@ impl<'a> Parser<'a> {
                     {
                         for i in 0..bq_depth {
                             if let Some(info) = marker_info.get(i) {
-                                buffer.push_blockquote_marker(
-                                    info.leading_spaces,
-                                    info.has_trailing_space,
-                                );
+                                buffer.push_info_marker(info);
                             }
                         }
                         buffer.push_text(inner_content, self.config);
@@ -1336,10 +1314,7 @@ impl<'a> Parser<'a> {
                         {
                             for i in 0..bq_depth {
                                 if let Some(info) = marker_info.get(i) {
-                                    buffer.push_blockquote_marker(
-                                        info.leading_spaces,
-                                        info.has_trailing_space,
-                                    );
+                                    buffer.push_info_marker(info);
                                 }
                             }
                             buffer.push_text(inner_content, self.config);
@@ -1480,10 +1455,7 @@ impl<'a> Parser<'a> {
                 );
                 for i in 0..bq_depth {
                     if let Some(info) = marker_info.get(i) {
-                        self.emit_or_buffer_blockquote_marker(
-                            info.leading_spaces,
-                            info.has_trailing_space,
-                        );
+                        self.emit_or_buffer_blockquote_marker(info);
                     }
                 }
                 return self.parse_inner_content(inner_content, Some(inner_content));
@@ -1549,10 +1521,7 @@ impl<'a> Parser<'a> {
 
                     for i in 0..bq_depth {
                         if let Some(info) = same_depth_marker_info.get(i) {
-                            self.emit_or_buffer_blockquote_marker(
-                                info.leading_spaces,
-                                info.has_trailing_space,
-                            );
+                            self.emit_or_buffer_blockquote_marker(info);
                         }
                     }
 
@@ -1681,10 +1650,7 @@ impl<'a> Parser<'a> {
                 if has_explicit_same_depth_marker {
                     for i in 0..bq_depth {
                         if let Some(info) = same_depth_marker_info.get(i) {
-                            self.emit_or_buffer_blockquote_marker(
-                                info.leading_spaces,
-                                info.has_trailing_space,
-                            );
+                            self.emit_or_buffer_blockquote_marker(info);
                         }
                     }
                     true
@@ -1703,10 +1669,7 @@ impl<'a> Parser<'a> {
                 );
                 for i in 0..bq_depth {
                     if let Some(info) = marker_info.get(i) {
-                        self.emit_or_buffer_blockquote_marker(
-                            info.leading_spaces,
-                            info.has_trailing_space,
-                        );
+                        self.emit_or_buffer_blockquote_marker(info);
                     }
                 }
             }
@@ -2095,11 +2058,7 @@ impl<'a> Parser<'a> {
                                 }
 
                                 if let Some(info) = marker_info.get(level) {
-                                    blockquotes::emit_one_blockquote_marker(
-                                        &mut self.builder,
-                                        info.leading_spaces,
-                                        info.has_trailing_space,
-                                    );
+                                    blockquotes::emit_marker_info(&mut self.builder, info);
                                 }
 
                                 self.containers.push(Container::BlockQuote {

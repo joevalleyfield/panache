@@ -8,6 +8,10 @@
 pub(crate) struct BlockQuoteMarkerInfo {
     pub leading_spaces: usize,
     pub has_trailing_space: bool,
+    /// The source text of a container's indentation that precedes the marker
+    /// and holds a tab, which `leading_spaces` can't print back. When it is
+    /// set, `leading_spaces` counts only the spaces after it.
+    pub leading_text: Option<String>,
 }
 
 /// Check if line starts with a blockquote marker (up to 3 spaces + >).
@@ -79,6 +83,7 @@ pub(crate) fn parse_blockquote_marker_info(line: &str) -> Vec<BlockQuoteMarkerIn
         markers.push(BlockQuoteMarkerInfo {
             leading_spaces: spaces,
             has_trailing_space,
+            leading_text: None,
         });
         remaining = &remaining[i..];
     }

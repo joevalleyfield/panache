@@ -108,6 +108,19 @@ pub(in crate::parser) fn emit_one_blockquote_marker(
     }
 }
 
+/// Emit the marker `info` describes, keeping the source's own leading
+/// whitespace when it isn't plain spaces: a tab stays a tab, so the tree prints
+/// back.
+pub(in crate::parser) fn emit_marker_info(
+    builder: &mut GreenNodeBuilder<'static>,
+    info: &crate::parser::utils::marker_utils::BlockQuoteMarkerInfo,
+) {
+    if let Some(text) = &info.leading_text {
+        builder.token(SyntaxKind::WHITESPACE.into(), text);
+    }
+    emit_one_blockquote_marker(builder, info.leading_spaces, info.has_trailing_space);
+}
+
 /// [`emit_one_blockquote_marker`]'s counterpart for a marker that lands
 /// inside a content node: same token boundaries, every token
 /// `LINE_PREFIX`.

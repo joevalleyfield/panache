@@ -156,6 +156,15 @@ impl ListItemBuffer {
         pending_code_span_openers(&text)
     }
 
+    /// Push the marker `info` describes, with its tab-bearing indentation.
+    pub(crate) fn push_info_marker(
+        &mut self,
+        info: &crate::parser::utils::marker_utils::BlockQuoteMarkerInfo,
+    ) {
+        self.push_prefix(info.leading_text.as_deref().unwrap_or(""));
+        self.push_blockquote_marker(info.leading_spaces, info.has_trailing_space);
+    }
+
     pub(crate) fn push_blockquote_marker(
         &mut self,
         leading_spaces: usize,
