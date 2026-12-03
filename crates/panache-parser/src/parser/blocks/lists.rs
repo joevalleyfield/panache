@@ -1945,17 +1945,13 @@ fn finish_list_item_with_optional_nested(
                     virtual_marker_space: inner_match.virtual_marker_space,
                 };
                 let inner_emitted = emit_list_item(builder, &inner_item, config);
-                // The inner item's signal is dropped here: dispatching its
-                // content re-reads the physical line past a list that this
-                // path opened inside a quote, and mislabels the text.
-                let _ = finish_list_item_with_optional_nested(
+                return finish_list_item_with_optional_nested(
                     containers,
                     builder,
                     inner_emitted,
                     inner_match.virtual_marker_space,
                     config,
                 );
-                return ListItemFinish::Done;
             }
         }
 

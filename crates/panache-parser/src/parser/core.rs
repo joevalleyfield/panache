@@ -122,6 +122,10 @@ pub struct Parser<'a> {
     after_metadata_block: bool,
     at_note_body_start: bool,
     dispatch_list_marker_consumed: bool,
+    /// Set with `dispatch_list_marker_consumed` by the marker-line dispatch of a
+    /// quote's content: every list marker on the line has been emitted, not
+    /// only the innermost.
+    dispatch_outer_list_markers_emitted: bool,
     diagnostics: Diagnostics,
     origin: ParseOrigin,
     hugo_lookahead: std::cell::RefCell<super::blocks::hugo::LookaheadCache>,
@@ -163,6 +167,7 @@ impl<'a> Parser<'a> {
             after_metadata_block: false,
             at_note_body_start: false,
             dispatch_list_marker_consumed: false,
+            dispatch_outer_list_markers_emitted: false,
             diagnostics: Diagnostics::new(),
             origin,
             hugo_lookahead: std::cell::RefCell::default(),
@@ -2254,7 +2259,8 @@ impl<'a> Parser<'a> {
             &self.containers.stack,
             self.dispatch_list_marker_consumed,
             self.config,
-        );
+        )
+        .with_outer_list_markers_on_line_0(self.dispatch_outer_list_markers_emitted);
 
         if let Some(dispatch) = self.try_fold_list_item_buffer_into_setext(stripped_content) {
             return dispatch;

@@ -287,8 +287,10 @@ impl<'a> Parser<'a> {
         };
         let pos_before = self.pos;
         self.dispatch_list_marker_consumed = true;
+        self.dispatch_outer_list_markers_emitted = true;
         let dispatch = self.parse_inner_content(&content, Some(&content));
         self.dispatch_list_marker_consumed = false;
+        self.dispatch_outer_list_markers_emitted = false;
         self.pos = pos_before;
         match dispatch {
             LineDispatch::Consumed(n) => n.saturating_sub(1),

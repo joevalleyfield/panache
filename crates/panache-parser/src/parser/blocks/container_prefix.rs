@@ -100,6 +100,14 @@ pub(crate) struct ContainerPrefix {
     /// Affects only the line-0 strip semantics. Lookahead helpers and
     /// the continuation-line strip always apply every op.
     pub list_marker_consumed_on_line_0: bool,
+    /// True when every `ListAdvance` on the dispatch line, not just the
+    /// innermost, is a marker the core emitted on that same line: a list
+    /// opened inside a quote inside a list item (`- > - > q`) leaves the
+    /// outer item's `- ` on the line as well, and the strip has to skip it
+    /// too or the dispatcher reads the quoted text as a marker. Set only
+    /// by the marker-line dispatch of a quote's content; meaningful with
+    /// [`Self::list_marker_consumed_on_line_0`].
+    pub outer_list_markers_on_line_0: bool,
     /// True under the Pandoc dialect, where the blockquote reader extracts
     /// the quote's raw content line by line and skips the leading
     /// whitespace of every *lazy* line — one carrying fewer `>` markers
@@ -371,6 +379,7 @@ impl ContainerPrefix {
         Self {
             ops,
             list_marker_consumed_on_line_0,
+            outer_list_markers_on_line_0: false,
             lazy_blockquote_gobble: config.dialect == Dialect::Pandoc,
             div_closer_ends_lines,
             note_marker_op_bound,
@@ -381,6 +390,13 @@ impl ContainerPrefix {
             list_start_supplies_blank,
             html_closer_supplies_blank,
         }
+    }
+
+    /// Mark every `ListAdvance` on the dispatch line as an emitted marker
+    /// (see [`Self::outer_list_markers_on_line_0`]).
+    pub fn with_outer_list_markers_on_line_0(mut self, emitted: bool) -> Self {
+        self.outer_list_markers_on_line_0 = emitted;
+        self
     }
 
     /// Build from a `BlockContext`. Equivalent to a stack with at most
@@ -420,6 +436,7 @@ impl ContainerPrefix {
         Self {
             ops,
             list_marker_consumed_on_line_0: false,
+            outer_list_markers_on_line_0: false,
             lazy_blockquote_gobble: ctx.config.dialect == Dialect::Pandoc,
             div_closer_ends_lines: false,
             note_marker_op_bound: None,
@@ -444,6 +461,7 @@ impl ContainerPrefix {
         Self {
             ops,
             list_marker_consumed_on_line_0: false,
+            outer_list_markers_on_line_0: false,
             lazy_blockquote_gobble: false,
             div_closer_ends_lines: false,
             note_marker_op_bound: None,
@@ -522,6 +540,7 @@ impl ContainerPrefix {
         Self {
             ops,
             list_marker_consumed_on_line_0,
+            outer_list_markers_on_line_0: false,
             lazy_blockquote_gobble: dialect == Dialect::Pandoc,
             div_closer_ends_lines: false,
             note_marker_op_bound: None,
@@ -694,6 +713,7 @@ impl ContainerPrefix {
         Self {
             ops: SmallVec::from_slice(ops_slice),
             list_marker_consumed_on_line_0,
+            outer_list_markers_on_line_0: false,
             lazy_blockquote_gobble: false,
             div_closer_ends_lines: false,
             note_marker_op_bound: None,
@@ -763,6 +783,7 @@ impl ContainerPrefix {
         Self {
             ops,
             list_marker_consumed_on_line_0: self.list_marker_consumed_on_line_0,
+            outer_list_markers_on_line_0: self.outer_list_markers_on_line_0,
             lazy_blockquote_gobble: self.lazy_blockquote_gobble,
             div_closer_ends_lines: self.div_closer_ends_lines,
             note_marker_op_bound,
@@ -806,7 +827,9 @@ impl ContainerPrefix {
                     s = strip_bq_with_gobble(s, run, self.lazy_blockquote_gobble);
                     i += run;
                 }
-                StripOp::ListAdvance(n) if self.is_innermost_list_advance(i) => {
+                StripOp::ListAdvance(n)
+                    if self.is_innermost_list_advance(i) || self.outer_list_markers_on_line_0 =>
+                {
                     s = if self.list_marker_consumed_on_line_0 {
                         advance_emitted_marker_columns(s, n as usize)
                     } else {
@@ -856,7 +879,7 @@ impl ContainerPrefix {
         while i < ops.len() {
             match ops[i] {
                 StripOp::ListAdvance(n) => {
-                    if Some(i) != last_list_idx {
+                    if Some(i) != last_list_idx && !self.outer_list_markers_on_line_0 {
                         s = strip_list_indent(s, n as usize);
                     } else if self.list_marker_consumed_on_line_0 {
                         s = advance_emitted_marker_columns(s, n as usize);
