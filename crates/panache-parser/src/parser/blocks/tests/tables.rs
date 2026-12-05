@@ -2097,3 +2097,95 @@ fn marker_shaped_delimiter_row_may_be_narrower_than_its_header() {
         "the delimiter row declares one column: {native}"
     );
 }
+
+/// GFM's table "is broken at the first empty line, or beginning of another
+/// block-level structure", so a line without a pipe is a body row (cmark-gfm
+/// and markdown-it-py agree). The Pandoc dialect still ends at such a line.
+#[test]
+fn gfm_body_row_without_a_pipe_continues_the_table() {
+    for tail in ["c", "$$", "[x]: /u", "Setext"] {
+        let input = format!("| a |\n|---|\n| b |\n{tail}\n");
+        let node = parse_blocks_gfm(&input);
+        assert_eq!(node.text().to_string(), input);
+        assert_eq!(child_kinds(&node), vec![SyntaxKind::PIPE_TABLE], "{tail:?}");
+        let rows = node
+            .descendants()
+            .filter(|n| n.kind() == SyntaxKind::TABLE_ROW)
+            .count();
+        assert_eq!(rows, 2, "{tail:?}");
+    }
+}
+
+#[test]
+fn gfm_table_ends_where_another_block_begins() {
+    for tail in [
+        "# h", "> q", "- x", "2. x", "-", "```", "~~~", "<div>", "---", "***", "    code",
+    ] {
+        let input = format!("| a |\n|---|\n| b |\n{tail}\n");
+        let node = parse_blocks_gfm(&input);
+        assert_eq!(node.text().to_string(), input);
+        let kinds = child_kinds(&node);
+        assert_eq!(kinds.len(), 2, "{tail:?}: {kinds:?}");
+        assert_eq!(kinds[0], SyntaxKind::PIPE_TABLE, "{tail:?}");
+        let rows = node
+            .descendants()
+            .filter(|n| n.kind() == SyntaxKind::TABLE_ROW)
+            .count();
+        assert_eq!(rows, 1, "{tail:?}");
+    }
+}
+
+#[test]
+fn gfm_setext_text_after_a_table_is_a_row_and_the_rule_a_break() {
+    let input = "| a |\n|---|\n| b |\nSetext\n---\n";
+    let node = parse_blocks_gfm(input);
+    assert_eq!(node.text().to_string(), input);
+    assert_eq!(
+        child_kinds(&node),
+        vec![SyntaxKind::PIPE_TABLE, SyntaxKind::HORIZONTAL_RULE]
+    );
+}
+
+#[test]
+fn gfm_pipeless_line_without_the_quote_marker_is_not_a_row() {
+    let input = "> | a |\n> |---|\n> | b |\nc\n";
+    let node = parse_blocks_gfm(input);
+    assert_eq!(node.text().to_string(), input);
+    assert_eq!(
+        child_kinds(&node),
+        vec![SyntaxKind::BLOCK_QUOTE, SyntaxKind::PARAGRAPH]
+    );
+
+    let input = "> | a |\n> |---|\n> | b |\n> c\n";
+    let node = parse_blocks_gfm(input);
+    assert_eq!(child_kinds(&node), vec![SyntaxKind::BLOCK_QUOTE]);
+    let rows = node
+        .descendants()
+        .filter(|n| n.kind() == SyntaxKind::TABLE_ROW)
+        .count();
+    assert_eq!(rows, 2);
+}
+
+#[test]
+fn gfm_pipeless_line_dedented_from_a_list_item_is_not_a_row() {
+    let input = "- x\n\n  | a |\n  |---|\n  | b |\nc\n";
+    let node = parse_blocks_gfm(input);
+    assert_eq!(node.text().to_string(), input);
+    let table = first_of(&node, SyntaxKind::PIPE_TABLE).expect("table");
+    assert_eq!(table.text().to_string(), "  | a |\n  |---|\n  | b |\n");
+    assert_eq!(
+        child_kinds(&node),
+        vec![SyntaxKind::LIST, SyntaxKind::PARAGRAPH]
+    );
+}
+
+#[test]
+fn pandoc_table_still_ends_at_a_line_without_a_pipe() {
+    let input = "| a |\n|---|\n| b |\nc\n";
+    let node = parse_blocks(input);
+    assert_eq!(node.text().to_string(), input);
+    assert_eq!(
+        child_kinds(&node),
+        vec![SyntaxKind::PIPE_TABLE, SyntaxKind::PARAGRAPH]
+    );
+}
