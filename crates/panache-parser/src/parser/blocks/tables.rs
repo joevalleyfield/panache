@@ -1656,6 +1656,49 @@ fn emit_pipe_table_row_content(
     }
 }
 
+/// Whether line `pos`, which has no pipe, is a body row of a CommonMark-dialect
+/// (GFM) pipe table. GFM breaks a table "at the first empty line, or beginning
+/// of another block-level structure", so a line that starts no block is a row
+/// whose single cell is the line. cmark-gfm and markdown-it-py read it so; the
+/// Pandoc dialect ends the table at such a line instead.
+///
+/// The line must lie inside the table's container (a dedented line is a
+/// paragraph, not a lazy row) and must not open a block that ends a table:
+/// a quote, ATX heading, fence, thematic break, list item, HTML block (every
+/// type, though only cmark-gfm ends a table at type 7) or indented code. A
+/// footnote definition marker also ends it, as it did before this rule, where
+/// the GFM flavor has footnotes. A setext heading's text is a row, and its
+/// underline then reads as a thematic break, as in both references.
+fn gfm_pipeless_row(window: &StrippedLines<'_, '_>, pos: usize, config: &ParserOptions) -> bool {
+    use super::headings::try_parse_atx_heading;
+    use super::horizontal_rules::try_parse_horizontal_rule;
+    use super::html_blocks::try_parse_html_block_start;
+    use super::lists::{OpenListHint, try_parse_list_marker};
+
+    if config.dialect != Dialect::CommonMark || !window.frame_verdict(pos).reaches_frame() {
+        return false;
+    }
+    // Quote markers strip silently, so a line without them reads as inside
+    // the quote. Only a paragraph continues lazily; a row cannot.
+    let carried = crate::parser::utils::marker_utils::count_blockquote_markers(
+        window.raw()[pos].trim_start_matches(' '),
+    )
+    .0;
+    if carried < window.prefix().bq_depth() {
+        return false;
+    }
+    let line = window.line(pos);
+    let (indent, _) = super::super::utils::container_stack::leading_indent(line);
+    !(indent >= 4
+        || line.trim_start_matches([' ', '\t']).starts_with('>')
+        || try_parse_atx_heading(line).is_some()
+        || try_parse_horizontal_rule(line).is_some()
+        || super::code_blocks::try_parse_fence_open(line, config.dialect).is_some()
+        || try_parse_list_marker(line, config, OpenListHint::None).is_some()
+        || try_parse_html_block_start(line, true).is_some()
+        || try_parse_footnote_marker(line).is_some())
+}
+
 /// Try to parse a pipe table starting at the given position.
 /// Returns the number of lines consumed if successful.
 #[cfg(test)]
@@ -1795,7 +1838,7 @@ pub(crate) fn prepare_pipe_table(
             break;
         }
         let (row, text) = prepare_pipe_table_row(window, end_pos, config);
-        if pipe_delimiters(&text, config).is_empty() {
+        if pipe_delimiters(&text, config).is_empty() && !gfm_pipeless_row(window, end_pos, config) {
             break;
         }
         end_pos = row.end;
