@@ -23,9 +23,51 @@ fn empty_atx_heading() {
 
 #[test]
 fn parses_atx_heading_with_leading_spaces() {
-    let node = parse_blocks("  # Leading spaces\n");
+    let config = ParserOptions::for_flavor(Flavor::CommonMark);
+    let node = Parser::new("  # Leading spaces\n", &config).parse();
     let content = get_heading_content(&node).unwrap();
     assert_eq!(content, "Leading spaces");
+}
+
+#[test]
+fn pandoc_atx_heading_cannot_be_indented() {
+    // Pandoc reads each of these as paragraph text.
+    for input in [
+        "  # Leading spaces\n",
+        "text\n\n # h\n",
+        ">  # h\n",
+        "- >  # h\n",
+        "- a\n\n   # h\n",
+        "# a\n # h\n",
+        "<!--c-->\n # h\n",
+    ] {
+        let node = parse_blocks(input);
+        assert_eq!(node.to_string(), input);
+        let indented = node.descendants().find(|node| {
+            let text = node.to_string();
+            node.kind() == SyntaxKind::HEADING && (text.contains("# h") || text.contains("Leading"))
+        });
+        assert!(indented.is_none(), "{input:?}");
+    }
+}
+
+#[test]
+fn pandoc_atx_heading_may_follow_a_marker_a_comment_or_raw_tex() {
+    for input in [
+        "- # h\n",
+        "-    # h\n",
+        "- a\n\n  # h\n",
+        "> # h\n",
+        "<!--c--> # h\n",
+        "> <!--c-->  # h\n",
+        "\\newpage\n # h\n",
+        "\\begin{x}\na\n\\end{x}\n # h\n",
+    ] {
+        let node = parse_blocks(input);
+        assert_eq!(node.to_string(), input);
+        let content = get_heading_content(&node);
+        assert_eq!(content.as_deref(), Some("h"), "{input:?}");
+    }
 }
 
 #[test]
