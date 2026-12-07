@@ -792,6 +792,7 @@ golden_test_cases!(
     all_punctuation_escapes_pandoc,
     atx_closing_run_and_attributes,
     atx_empty_with_closing_fence,
+    atx_heading_indented_pandoc,
     atx_inline_attributes_pandoc,
     atx_heading_multiline_code,
     atx_heading_multiline_title,
