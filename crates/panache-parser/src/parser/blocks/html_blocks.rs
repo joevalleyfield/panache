@@ -859,6 +859,31 @@ impl HtmlBlockParse<'_> {
         let root = self.parse_grafted(source, [source], HtmlSubparse::ClosingTagTail);
         graft_document_children(builder, &root, demote, &mut None);
     }
+
+    /// Parse `heading` and keep `spaces` inside its node.
+    fn graft_spaced_heading(
+        &self,
+        builder: &mut GreenNodeBuilder<'static>,
+        spaces: &str,
+        heading: &str,
+    ) {
+        let root = self.parse_grafted(heading, [heading], HtmlSubparse::ClosingTagTail);
+        for child in root.children() {
+            builder.start_node(child.kind().into());
+            if child.kind() == SyntaxKind::HEADING && child.text_range().start() == 0.into() {
+                builder.token(SyntaxKind::WHITESPACE.into(), spaces);
+            }
+            for part in child.children_with_tokens() {
+                match part {
+                    rowan::NodeOrToken::Node(node) => graft_subtree(builder, &node, &mut None),
+                    rowan::NodeOrToken::Token(token) => {
+                        builder.token(token.kind().into(), token.text())
+                    }
+                }
+            }
+            builder.finish_node();
+        }
+    }
 }
 
 fn try_parse_comment_pi_with_trailing_split(
@@ -1219,7 +1244,18 @@ fn parse_raw_html_block_with_trailing(
         }
     }
 
-    context.graft_tail(builder, trailing, LastParaDemote::Never);
+    // Pandoc skips the spaces between this block and a heading on its line,
+    // though a heading may not be indented on a line of its own.
+    let heading = trailing.trim_start_matches(' ');
+    let spaces = &trailing[..trailing.len() - heading.len()];
+    if !spaces.is_empty()
+        && config.dialect == crate::options::Dialect::Pandoc
+        && super::headings::try_parse_atx_heading(heading).is_some()
+    {
+        context.graft_spaced_heading(builder, spaces, heading);
+    } else {
+        context.graft_tail(builder, trailing, LastParaDemote::Never);
+    }
     next
 }
 
