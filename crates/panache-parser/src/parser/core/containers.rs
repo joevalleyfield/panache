@@ -1031,6 +1031,21 @@ pub(super) struct Scope<'c> {
     pub(super) first_directive_open: Option<DirectiveOpen>,
 }
 
+/// Whether `line` reaches `remaining` through fewer quote markers than there
+/// are quotes open, as a lazy continuation line does.
+fn lacks_quote_marker(line: &str, remaining: &str, frames: &[Frame]) -> bool {
+    let consumed = line.len().saturating_sub(remaining.len());
+    let markers = line.as_bytes()[..consumed]
+        .iter()
+        .filter(|&&byte| byte == b'>')
+        .count();
+    let quotes = frames
+        .iter()
+        .filter(|frame| matches!(frame, Frame::Quote(_)))
+        .count();
+    markers < quotes
+}
+
 pub(super) fn plan<'a>(
     source_lines: &'a [&'a str],
     start: usize,
@@ -5580,6 +5595,22 @@ pub(super) fn plan<'a>(
             continue;
         } else if !note_opener
             && (!commonmark || commonmark_list_indent(line, list_frame_start, list_columns) < 4)
+            // Pandoc's ATX header starts at its container's content column;
+            // spaces past it make the line paragraph text. A body's marker
+            // takes the spaces after it, a raw TeX block those before the
+            // next line, an item's HTML block those after it on its line, and
+            // a quote those before a lazy line.
+            && (commonmark
+                || after_line_or_tex_block
+                || continues_item_html
+                || lacks_quote_marker(line, remaining, &planner.frames)
+                || (opened_item && matches!(planner.frames.last(), Some(Frame::Item { .. })))
+                || (opened_body
+                    && matches!(
+                        planner.frames.last(),
+                        Some(Frame::Definition { .. } | Frame::Footnote)
+                    ))
+                || !remaining.starts_with([' ', '\t']))
             && (commonmark
                 || planner.div_source() == DivSource::Ordinary
                 || !remaining.starts_with([' ', '\t']))
