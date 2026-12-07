@@ -1,0 +1,84 @@
+---
+source: crates/panache-parser/tests/golden_parser_cases.rs
+expression: cst_output
+---
+DOCUMENT@0..189
+  PARAGRAPH@0..13
+    TEXT@0..12 " # one space"
+    NEWLINE@12..13 "\n"
+  BLANK_LINE@13..14
+    BLANK_LINE@13..14 "\n"
+  PARAGRAPH@14..19
+    TEXT@14..18 "text"
+    NEWLINE@18..19 "\n"
+  BLANK_LINE@19..20
+    BLANK_LINE@19..20 "\n"
+  PARAGRAPH@20..39
+    TEXT@20..38 "   ## three spaces"
+    NEWLINE@38..39 "\n"
+  BLANK_LINE@39..40
+    BLANK_LINE@39..40 "\n"
+  BLOCK_QUOTE@40..57
+    BLOCK_QUOTE_MARKER@40..41 ">"
+    WHITESPACE@41..42 " "
+    PARAGRAPH@42..57
+      TEXT@42..56 " ## in a quote"
+      NEWLINE@56..57 "\n"
+  BLANK_LINE@57..58
+    BLANK_LINE@57..58 "\n"
+  LIST@58..132
+    LIST_ITEM@58..96
+      LIST_MARKER@58..59 "-"
+      WHITESPACE@59..60 " "
+      PLAIN@60..65
+        TEXT@60..64 "item"
+        NEWLINE@64..65 "\n"
+      BLANK_LINE@65..66
+        BLANK_LINE@65..66 "\n"
+      PLAIN@66..96
+        TEXT@66..95 "   ## past the conten ..."
+        NEWLINE@95..96 "\n"
+    BLANK_LINE@96..97
+      BLANK_LINE@96..97 "\n"
+    LIST_ITEM@97..132
+      LIST_MARKER@97..98 "-"
+      WHITESPACE@98..99 " "
+      PLAIN@99..104
+        TEXT@99..103 "item"
+        NEWLINE@103..104 "\n"
+      BLANK_LINE@104..105
+        BLANK_LINE@104..105 "\n"
+      HEADING@105..132
+        WHITESPACE@105..107 "  "
+        ATX_HEADING_MARKER@107..109
+          ATX_HEADING_MARKER@107..109 "##"
+        WHITESPACE@109..110 " "
+        HEADING_CONTENT@110..131
+          TEXT@110..131 "at the content column"
+        NEWLINE@131..132 "\n"
+  BLANK_LINE@132..133
+    BLANK_LINE@132..133 "\n"
+  HTML_BLOCK_RAW@133..141
+    HTML_BLOCK_TAG@133..141
+      TEXT@133..141 "<!--c-->"
+  HEADING@141..161
+    WHITESPACE@141..142 " "
+    ATX_HEADING_MARKER@142..144
+      ATX_HEADING_MARKER@142..144 "##"
+    WHITESPACE@144..145 " "
+    HEADING_CONTENT@145..160
+      TEXT@145..160 "after a comment"
+    NEWLINE@160..161 "\n"
+  BLANK_LINE@161..162
+    BLANK_LINE@161..162 "\n"
+  TEX_BLOCK@162..171
+    TEXT@162..170 "\\newpage"
+    NEWLINE@170..171 "\n"
+  HEADING@171..189
+    WHITESPACE@171..172 " "
+    ATX_HEADING_MARKER@172..174
+      ATX_HEADING_MARKER@172..174 "##"
+    WHITESPACE@174..175 " "
+    HEADING_CONTENT@175..188
+      TEXT@175..188 "after raw TeX"
+    NEWLINE@188..189 "\n"

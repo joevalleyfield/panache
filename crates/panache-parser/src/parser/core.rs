@@ -601,6 +601,7 @@ fn plan<'a>(
             *blocks.last_mut().unwrap() = Block::Setext(range, pos);
         } else if indent < 4
             && marker == Some(b'#')
+            && (commonmark || indent == 0 || matches!(blocks.last(), Some(Block::RawTex(..))))
             && (fresh || !options.extensions.blank_before_header)
             && let Some(level) = try_parse_atx_heading(line)
         {
