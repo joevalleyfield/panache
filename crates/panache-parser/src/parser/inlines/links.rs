@@ -616,6 +616,35 @@ pub fn try_parse_bare_uri(text: &str) -> Option<(usize, &str)> {
     try_parse_bare_uri_with_hugo(text, false, false)
 }
 
+/// The length of the address at the start of `text`, which follows the colon
+/// of `mailto:` or `xmpp:`, as cmark-gfm's email autolink takes it: a local
+/// part, one `@`, and a domain with a period that ends in a letter. An XMPP
+/// address may go on with `/`.
+fn gfm_email_len(text: &str, xmpp: bool) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let local = bytes
+        .iter()
+        .take_while(|b| b.is_ascii_alphanumeric() || b".+-_".contains(b))
+        .count();
+    if local == 0 || bytes.get(local) != Some(&b'@') {
+        return None;
+    }
+    let mut end = local + 1;
+    let mut periods = 0;
+    while let Some(&b) = bytes.get(end) {
+        if b == b'@' {
+            return None;
+        }
+        if b == b'.' && bytes.get(end + 1).is_some_and(u8::is_ascii_alphanumeric) {
+            periods += 1;
+        } else if !(b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || (xmpp && b == b'/')) {
+            break;
+        }
+        end += 1;
+    }
+    (periods > 0 && bytes[end - 1].is_ascii_alphabetic()).then_some(end)
+}
+
 pub(super) fn try_parse_bare_uri_with_hugo(
     text: &str,
     hugo_shortcodes: bool,
@@ -646,13 +675,27 @@ pub(super) fn try_parse_bare_uri_with_hugo(
         return None;
     }
 
-    // In the CommonMark dialects `scheme://domain` is GFM's extended
-    // autolink, which runs to whitespace or `<`: a quote inside it, and a
-    // backslash at its end, belong to the address, as in cmark-gfm.
+    // The CommonMark dialects link what cmark-gfm does: `mailto:` and `xmpp:`
+    // before an email address, and `http`, `https` and `ftp` before `//` and
+    // a domain.
+    let scheme = &text[..scheme_end];
+    if commonmark && matches!(scheme, "mailto" | "xmpp") {
+        let start = scheme_end + 1;
+        let end = start + gfm_email_len(&text[start..], scheme == "xmpp")?;
+        return Some((end, &text[..end]));
+    }
+    // The latter is GFM's extended autolink, which runs to whitespace or `<`:
+    // a quote inside it, and a backslash at its end, belong to the address.
     let extended = commonmark
+        && ["http", "https", "ftp"]
+            .iter()
+            .any(|known| scheme.eq_ignore_ascii_case(known))
         && text[scheme_end + 1..]
             .strip_prefix("//")
             .is_some_and(|rest| rest.starts_with(char::is_alphanumeric));
+    if commonmark && !extended {
+        return None;
+    }
 
     let mut end = scheme_end + 1;
     let bytes = text.as_bytes();
