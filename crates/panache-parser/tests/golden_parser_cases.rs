@@ -819,6 +819,7 @@ golden_test_cases!(
     gfm_bare_uri_trailing_delimiters,
     gfm_bare_uri_backslash_and_quotes,
     gfm_bare_uri_after_open_bracket,
+    gfm_bare_uri_schemes,
     link_angle_destination_escaped_close_pandoc,
     blankline_concatenation,
     blockquote_after_list_commonmark,
