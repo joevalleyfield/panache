@@ -1,0 +1,38 @@
+---
+source: crates/panache-parser/tests/golden_parser_cases.rs
+expression: cst_output
+---
+DOCUMENT@0..247
+  PARAGRAPH@0..62
+    TEXT@0..61 "tag:x.test data:x doi ..."
+    NEWLINE@61..62 "\n"
+  BLANK_LINE@62..63
+    BLANK_LINE@62..63 "\n"
+  PARAGRAPH@63..132
+    TEXT@63..111 "ssh://x.test file:/// ..."
+    AUTO_LINK@111..124
+      TEXT@111..124 "http://x.test"
+    TEXT@124..131 " http:x"
+    NEWLINE@131..132 "\n"
+  BLANK_LINE@132..133
+    BLANK_LINE@132..133 "\n"
+  PARAGRAPH@133..175
+    AUTO_LINK@133..146
+      TEXT@133..146 "HTTP://x.test"
+    TEXT@146..147 " "
+    AUTO_LINK@147..161
+      TEXT@147..161 "https://x.test"
+    TEXT@161..162 " "
+    AUTO_LINK@162..174
+      TEXT@162..174 "ftp://x.test"
+    NEWLINE@174..175 "\n"
+  BLANK_LINE@175..176
+    BLANK_LINE@175..176 "\n"
+  PARAGRAPH@176..247
+    AUTO_LINK@176..191
+      TEXT@176..191 "mailto:a@x.test"
+    TEXT@191..193 ". "
+    AUTO_LINK@193..208
+      TEXT@193..208 "xmpp:a@x.test/r"
+    TEXT@208..246 " mailto:abc mailto:a@ ..."
+    NEWLINE@246..247 "\n"
