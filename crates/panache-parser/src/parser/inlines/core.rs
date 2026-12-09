@@ -1392,8 +1392,11 @@ fn parse_inline_range_impl(
         if !suppress_bare_uris
             && config.extensions.autolink_bare_uris
             && bare_uri_has_left_boundary(text, pos)
-            && let Some((len, url)) =
-                try_parse_bare_uri_with_hugo(&text[pos..end], config.extensions.hugo_shortcodes)
+            && let Some((len, url)) = try_parse_bare_uri_with_hugo(
+                &text[pos..end],
+                config.extensions.hugo_shortcodes,
+                config.dialect == Dialect::CommonMark,
+            )
         {
             if pos > text_start {
                 builder.token(SyntaxKind::TEXT.into(), &text[text_start..pos]);
