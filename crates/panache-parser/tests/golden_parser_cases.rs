@@ -817,6 +817,7 @@ golden_test_cases!(
     autolink_strict_validation_pandoc,
     bare_uri_autolink_gfm,
     gfm_bare_uri_trailing_delimiters,
+    gfm_bare_uri_backslash_and_quotes,
     blankline_concatenation,
     blockquote_after_list_commonmark,
     blockquote_after_list_item_commonmark,
