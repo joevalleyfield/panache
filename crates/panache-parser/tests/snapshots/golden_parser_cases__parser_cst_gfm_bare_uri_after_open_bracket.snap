@@ -1,0 +1,47 @@
+---
+source: crates/panache-parser/tests/golden_parser_cases.rs
+expression: cst_output
+---
+DOCUMENT@0..150
+  PARAGRAPH@0..42
+    TEXT@0..41 "see [ http://x.test ] ..."
+    NEWLINE@41..42 "\n"
+  BLANK_LINE@42..43
+    BLANK_LINE@42..43 "\n"
+  PARAGRAPH@43..86
+    TEXT@43..47 "[1] "
+    AUTO_LINK@47..60
+      TEXT@47..60 "http://x.test"
+    TEXT@60..85 " then [[ a] http://x. ..."
+    NEWLINE@85..86 "\n"
+  BLANK_LINE@86..87
+    BLANK_LINE@86..87 "\n"
+  PARAGRAPH@87..104
+    TEXT@87..103 "![ http://x.test"
+    NEWLINE@103..104 "\n"
+  BLANK_LINE@104..105
+    BLANK_LINE@104..105 "\n"
+  PARAGRAPH@105..109
+    TEXT@105..108 "[ a"
+    NEWLINE@108..109 "\n"
+  BLANK_LINE@109..110
+    BLANK_LINE@109..110 "\n"
+  PARAGRAPH@110..150
+    AUTO_LINK@110..123
+      TEXT@110..123 "http://x.test"
+    TEXT@123..128 " and "
+    LINK@128..135
+      LINK_START@128..129
+        LINK_START@128..129 "["
+      LINK_TEXT@129..130
+        TEXT@129..130 "a"
+      LINK_TEXT_END@130..131 "]"
+      LINK_DEST_START@131..132 "("
+      LINK_DEST@132..134
+        LINK_DEST_URL@132..134
+          TEXT@132..134 "/u"
+      LINK_DEST_END@134..135 ")"
+    TEXT@135..136 " "
+    AUTO_LINK@136..149
+      TEXT@136..149 "http://x.test"
+    NEWLINE@149..150 "\n"
