@@ -956,6 +956,16 @@ fn parse_commonmark_destination_parts(
     })
 }
 
+/// Where the first `>` that no backslash escapes is.
+fn unescaped_angle_close(text: &str) -> Option<usize> {
+    let mut escape = false;
+    text.bytes().position(|byte| {
+        let close = !escape && byte == b'>';
+        escape = !escape && byte == b'\\';
+        close
+    })
+}
+
 fn parse_pandoc_destination_parts(content: &str) -> ParsedLinkDestination<'_> {
     let bytes = content.as_bytes();
     let trimmed_start = link_ws_end(bytes, 0);
@@ -975,7 +985,7 @@ fn parse_pandoc_destination_parts(content: &str) -> ParsedLinkDestination<'_> {
     }
 
     if bytes[trimmed_start] == b'<'
-        && let Some(relative_end) = content[trimmed_start + 1..trimmed_end].find('>')
+        && let Some(relative_end) = unescaped_angle_close(&content[trimmed_start + 1..trimmed_end])
     {
         let close_index = trimmed_start + 1 + relative_end;
         let after = link_ws_end(bytes, close_index + 1);
