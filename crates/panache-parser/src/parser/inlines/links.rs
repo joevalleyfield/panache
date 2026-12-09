@@ -613,12 +613,13 @@ fn is_known_bare_uri_scheme(scheme: &str) -> bool {
 }
 
 pub fn try_parse_bare_uri(text: &str) -> Option<(usize, &str)> {
-    try_parse_bare_uri_with_hugo(text, false)
+    try_parse_bare_uri_with_hugo(text, false, false)
 }
 
 pub(super) fn try_parse_bare_uri_with_hugo(
     text: &str,
     hugo_shortcodes: bool,
+    commonmark: bool,
 ) -> Option<(usize, &str)> {
     let mut chars = text.char_indices();
     let (_, first) = chars.next()?;
@@ -645,6 +646,14 @@ pub(super) fn try_parse_bare_uri_with_hugo(
         return None;
     }
 
+    // In the CommonMark dialects `scheme://domain` is GFM's extended
+    // autolink, which runs to whitespace or `<`: a quote inside it, and a
+    // backslash at its end, belong to the address, as in cmark-gfm.
+    let extended = commonmark
+        && text[scheme_end + 1..]
+            .strip_prefix("//")
+            .is_some_and(|rest| rest.starts_with(char::is_alphanumeric));
+
     let mut end = scheme_end + 1;
     let bytes = text.as_bytes();
     while end < text.len() {
@@ -662,7 +671,7 @@ pub(super) fn try_parse_bare_uri_with_hugo(
         if b.is_ascii_whitespace() {
             break;
         }
-        if matches!(b, b'<' | b'>' | b'`' | b'"' | b'\'') {
+        if matches!(b, b'<' | b'>' | b'`') || (!extended && matches!(b, b'"' | b'\'')) {
             break;
         }
         end += 1;
@@ -675,10 +684,19 @@ pub(super) fn try_parse_bare_uri_with_hugo(
     let mut trimmed = end;
     while trimmed > scheme_end + 1 {
         let ch = text[..trimmed].chars().last().unwrap();
+        // A trailing entity reference such as `&quot;` leaves as a whole.
+        if extended && ch == ';' {
+            let head = text[..trimmed - 1].trim_end_matches(|c: char| c.is_ascii_alphabetic());
+            if head.len() < trimmed - 1 && head.ends_with('&') {
+                trimmed = head.len() - 1;
+                continue;
+            }
+        }
         if matches!(
             ch,
             '.' | ',' | ';' | ':' | '?' | '!' | '*' | '_' | '~' | ')' | ']' | '}'
-        ) {
+        ) || (extended && matches!(ch, '"' | '\''))
+        {
             trimmed -= ch.len_utf8();
         } else {
             break;
@@ -689,7 +707,7 @@ pub(super) fn try_parse_bare_uri_with_hugo(
         return None;
     }
 
-    if text[..trimmed].ends_with('\\') {
+    if !extended && text[..trimmed].ends_with('\\') {
         return None;
     }
 
