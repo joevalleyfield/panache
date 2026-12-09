@@ -1,0 +1,70 @@
+---
+source: crates/panache-parser/tests/golden_parser_cases.rs
+expression: cst_output
+---
+DOCUMENT@0..61
+  PARAGRAPH@0..32
+    LINK@0..11
+      LINK_START@0..1
+        LINK_START@0..1 "["
+      LINK_TEXT@1..2
+        TEXT@1..2 "a"
+      LINK_TEXT_END@2..3 "]"
+      LINK_DEST_START@3..4 "("
+      LINK_DEST@4..10
+        LINK_DEST_URL@4..10
+          LINK_DEST_URL_MARKER@4..5 "<"
+          TEXT@5..9 "b\\>c"
+          LINK_DEST_URL_MARKER@9..10 ">"
+      LINK_DEST_END@10..11 ")"
+    TEXT@11..16 " and "
+    IMAGE_LINK@16..31
+      IMAGE_LINK_START@16..18
+        IMAGE_LINK_START@16..18 "!["
+      IMAGE_ALT@18..19
+        TEXT@18..19 "d"
+      IMAGE_ALT_END@19..20 "]"
+      IMAGE_DEST_START@20..21 "("
+      LINK_DEST@21..30
+        LINK_DEST_URL@21..26
+          LINK_DEST_URL_MARKER@21..22 "<"
+          TEXT@22..25 "\\>e"
+          LINK_DEST_URL_MARKER@25..26 ">"
+        TEXT@26..27 " "
+        LINK_DEST_TITLE@27..30
+          LINK_DEST_TITLE_MARKER@27..28 "\""
+          TEXT@28..29 "t"
+          LINK_DEST_TITLE_MARKER@29..30 "\""
+      IMAGE_DEST_END@30..31 ")"
+    NEWLINE@31..32 "\n"
+  BLANK_LINE@32..33
+    BLANK_LINE@32..33 "\n"
+  PARAGRAPH@33..61
+    LINK@33..44
+      LINK_START@33..34
+        LINK_START@33..34 "["
+      LINK_TEXT@34..35
+        TEXT@34..35 "a"
+      LINK_TEXT_END@35..36 "]"
+      LINK_DEST_START@36..37 "("
+      LINK_DEST@37..43
+        LINK_DEST_URL@37..43
+          LINK_DEST_URL_MARKER@37..38 "<"
+          TEXT@38..42 "\\>\nb"
+          LINK_DEST_URL_MARKER@42..43 ">"
+      LINK_DEST_END@43..44 ")"
+    TEXT@44..50 " then "
+    LINK@50..60
+      LINK_START@50..51
+        LINK_START@50..51 "["
+      LINK_TEXT@51..52
+        TEXT@51..52 "f"
+      LINK_TEXT_END@52..53 "]"
+      LINK_DEST_START@53..54 "("
+      LINK_DEST@54..59
+        LINK_DEST_URL@54..59
+          LINK_DEST_URL_MARKER@54..55 "<"
+          TEXT@55..58 "g\\\\"
+          LINK_DEST_URL_MARKER@58..59 ">"
+      LINK_DEST_END@59..60 ")"
+    NEWLINE@60..61 "\n"
