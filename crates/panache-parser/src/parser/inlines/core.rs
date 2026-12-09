@@ -1397,6 +1397,11 @@ fn parse_inline_range_impl(
                 config.extensions.hugo_shortcodes,
                 config.dialect == Dialect::CommonMark,
             )
+            // cmark-gfm links no `scheme://` address after a `[` that is
+            // still open.
+            && !(bracket_depth > 0
+                && config.dialect == Dialect::CommonMark
+                && url.contains("://"))
         {
             if pos > text_start {
                 builder.token(SyntaxKind::TEXT.into(), &text[text_start..pos]);
@@ -1623,12 +1628,10 @@ fn parse_inline_range_impl(
             continue;
         }
 
-        if stop_at_bracket {
-            match byte {
-                b'[' => bracket_depth += 1,
-                b']' => bracket_depth -= 1,
-                _ => {}
-            }
+        match byte {
+            b'[' => bracket_depth += 1,
+            b']' if bracket_depth > 0 => bracket_depth -= 1,
+            _ => {}
         }
         pos = advance_char_boundary(text, pos, end);
     }
